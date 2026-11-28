@@ -3,15 +3,11 @@ import py_dual
 dual = py_dual.dual
 eps = dual(0, 1)
 
-func get_consthash() => py_dual.HASH_DUAL
-func get_ln() => py_dual._ln
-func get_epssym() => py_dual.EPSILON_SYMBOL
-
-func set_ln(fn)
-    py_dual._ln = fn
-
-func set_epssym(value)
-    py_dual.EPSILON_SYMBOL = bool(value)
+func get_const_hash() => py_dual.HASH_DUAL
+func get_epsilon_symbol() => py_dual.EPSILON_SYMBOL
+func get_math_module() => py_dual.M
+func set_epsilon_symbol(value) py_dual.EPSILON_SYMBOL = bool(value)
+func set_math_module(module) py_dual.M = module
 
 __all__ = (
     'dual',

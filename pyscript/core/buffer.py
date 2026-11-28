@@ -1,6 +1,7 @@
 from .bases import Pys
 from .utils.decorators import immutable
 from .utils.generic import setimuattr
+from .utils.path import normpath
 from .utils.string import normstr
 
 from io import IOBase
@@ -24,10 +25,10 @@ class PysFileBuffer(PysBuffer):
         if isinstance(text, PysFileBuffer):
             return text
         elif isinstance(text, IOBase):
-            name = normstr(getattr(text, 'name', '<io>') if name is None else name)
+            name = normpath(getattr(text, 'name', '<io>') if name is None else name, absolute=False)
             text = normstr(text)
         else:
-            name = '<string>' if name is None else normstr(name)
+            name = '<string>' if name is None else normpath(name, absolute=False)
             text = normstr(text)
 
         self = super().__new__(cls)

@@ -1259,7 +1259,7 @@ class PysParser(Pys):
                 return result
 
         else:
-            return result.failure(self.new_error("expected '{'"))
+            return result.failure(self.new_error("expected '{' or ';'"))
 
         return result.success(
             PysSwitchNode(

@@ -45,7 +45,7 @@ HLFMT_ANSI = _pyscript.highlight.HLFMT_ANSI
 HLFMT_BBCODE = _pyscript.highlight.HLFMT_BBCODE
 
 @_pyscript.utils.decorators.immutable
-@_pyscript.utils.decorators.inheritable
+@_pyscript.utils.decorators.uninheritable
 class Parser {
 
     __slots__ = ('source', 'flags', 'file', '_compiled')

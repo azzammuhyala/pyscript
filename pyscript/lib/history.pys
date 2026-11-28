@@ -1,14 +1,14 @@
 from _pyscript import shell
 
 if (shell.ADVANCE_LINE_SHELL_SUPPORT) {
-    history = shell.PysHistory()
+    history = shell.get_history()
 
     HISTORY_PATH = shell.HISTORY_PATH
     HISTORY_LIMIT = shell.HISTORY_LIMIT
 
     func load() {
         if (!history._loaded) {
-            history._loaded_strings = history.load_history_strings()
+            history._loaded_strings = list(history.load_history_strings())
             history._loaded = True
         }
         return history.get_strings()

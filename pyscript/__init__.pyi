@@ -44,19 +44,7 @@ version_info: PysVersionInfo
 
 def pys_highlight(
     source: str | bytes | bytearray | Iterable | BuiltinMethodType | IOBase | PysFileBuffer,
-    formatter: Optional[
-        Callable[
-            [
-                str | Literal[
-                    'start', 'default', 'newline', 'keyword', 'keyword-constant', 'identifier', 'identifier-constant',
-                    'identifier-function', 'identifier-type', 'number', 'string', 'comment', 'invalid', 'end'
-                ],
-                PysPosition,
-                str
-            ],
-            str
-        ]
-    ] = None,
+    formatter: Optional[Callable[[str, PysPosition, str], str]] = None,
     max_bracket_level: int = 3
 ) -> str: ...
 

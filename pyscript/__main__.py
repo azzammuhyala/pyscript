@@ -335,7 +335,7 @@ def load_file(path) -> PysFileBuffer:
     except BaseException as e:
         argument_error('file', f"file \"{normalized}\": Unexpected error: {e}")
 
-    return PysFileBuffer('', path)
+    return PysFileBuffer('', normalized)
 
 def execute(file: PysFileBuffer) -> None:
     global code

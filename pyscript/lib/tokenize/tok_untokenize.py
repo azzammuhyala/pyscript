@@ -1,15 +1,16 @@
 from pyscript.core.checks import is_keyword, is_left_bracket, is_right_bracket
 from pyscript.core.mapping import SYMBOLS_TOKEN_MAP
 from pyscript.core.token import TOKENS, PysToken
-from pyscript.core.utils.decorators import immutable, inheritable, singleton
+from pyscript.core.utils.decorators import immutable, uninheritable, singleton
 from pyscript.core.utils.generic import get_sequence
 
 from typing import Iterable
 
 @immutable
-@inheritable
+@uninheritable
 @singleton
 class TokenValueError:
+
     def __repr__(self):
         return '\\ERROR'
 

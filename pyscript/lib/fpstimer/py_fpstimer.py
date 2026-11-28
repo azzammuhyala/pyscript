@@ -1,11 +1,11 @@
 from time import monotonic, sleep
-from pyscript.core.utils.decorators import immutable, inheritable, singleton
+from pyscript.core.utils.decorators import immutable, uninheritable, singleton
 
 from typing import Optional
 
 @singleton
 @immutable
-@inheritable
+@uninheritable
 class FPSTimer:
 
     __slots__ = ()
@@ -16,7 +16,7 @@ class FPSTimer:
     _rawTime = 0.0
     _framesPerSecond = 0.0
 
-    def __new_singleton__(cls) -> 'FPSTimer':
+    def __new__(cls) -> 'FPSTimer':
         global fpstimer
         fpstimer = super(cls, cls).__new__(cls)
         return fpstimer

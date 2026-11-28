@@ -1,11 +1,10 @@
 # formula from: https://github.com/BaguetteBunny/dual-lib
-# by: BaguetteBunny
 
 from pyscript.core.pysbuiltins import ce, nce
-from pyscript.core.utils.decorators import immutable
+from pyscript.core.utils.decorators import immutable, singleton
 from pyscript.core.utils.generic import setimuattr, is_environ
 
-from typing import Any, Optional, SupportsIndex
+from typing import Any, Callable, Optional, SupportsIndex
 
 import cmath
 import math
@@ -17,15 +16,58 @@ if not is_environ('DUAL_DONT_USE_NUMPY'):
     except:
         pass
 
-EPSILON_SYMBOL = True
-HASH_DUAL = 10**6 + 33
+@singleton
+class _DefaultMath:
 
-def _ln(x) -> float | complex:
-    result = cmath.log(x)
-    return result.real if result.imag == 0 else result
+    __slots__ = ('_attributes',)
+
+    def __init__(self) -> None:
+
+        def normalize_wrapper(func: Callable) -> Callable:
+            def normalize(*args, **kwargs) -> int | float | complex | Any:
+                result = func(*args, **kwargs)
+                result = result.real if isinstance(result, complex) and result.imag == 0 else result
+                return int(result) if isinstance(result, float) and result.is_integer() else result
+            return normalize
+
+        # math or cmath doesn't have digamma function [𝜓(x)]
+        @normalize_wrapper
+        def digamma(x: complex | Any) -> Any:
+            is_complex = isinstance(x, complex)
+
+            if (x.real if is_complex else x) < 0.5:
+                return digamma(1 - x) - M.pi / M.tan(M.pi * x)
+
+            result = (0j if is_complex else 0)
+            while (x.real if is_complex else x) < 16:
+                result -= 1 / x
+                x += 1
+
+            r = 1 / x
+            r_s = r**2
+            return result + (
+                M.log(x) - 0.5 * r
+                - r_s / 12
+                + r_s**2 / 120
+                - r_s**3 / 252
+                + r_s**4 / 240
+                - r_s**5 / 132
+            )
+
+        self._attributes = {
+            key: normalize_wrapper(value) if callable(value) else value
+            for key, value in (vars(math) | vars(cmath)).items()
+        } | {'digamma': digamma}
+
+    def __getattr__(self, name: str) -> Any:
+        return self._attributes[name]
 
 def _parts(x: 'Any | dual') -> tuple[Any, Any]:
     return (x.real, x.epsilon) if isinstance(x, dual) else (x, 0)
+
+HASH_DUAL = 10**6 + 33
+EPSILON_SYMBOL = True
+M = _DefaultMath()
 
 @immutable
 class dual:
@@ -152,14 +194,14 @@ class dual:
             return dual(
                 real,
                 (0 if b == 0 or c == 0 else (b * c * a**(c - 1))) +
-                (0 if d == 0 else d * real * _ln(a))
+                (0 if d == 0 else d * real * M.log(a))
             )
         return dual(1, 0) if other == 0 else dual(self.real**other, self.epsilon * other * self.real**(other - 1))
 
     def __rpow__(self, other: 'dual | Any') -> 'dual':
         return other**self if isinstance(other, dual) else dual(
             real := other ** self.real,
-            self.epsilon * real * _ln(other)
+            self.epsilon * real * M.log(other)
         )
 
     def __eq__(self, other: 'dual | Any') -> bool | Any:
@@ -223,56 +265,142 @@ class dual:
         return complex(self.real)
 
     def __floor__(self) -> 'dual':
-        return dual(math.floor(self.real), 0)
+        return dual(M.floor(self.real), 0)
 
     def __ceil__(self) -> 'dual':
-        return dual(math.ceil(self.real), 0)
+        return dual(M.ceil(self.real), 0)
 
     def __trunc__(self) -> 'dual':
-        return dual(math.trunc(self.real), 0)
+        return dual(M.trunc(self.real), 0)
 
     def __round__(self, ndigits: Optional[SupportsIndex] = None) -> 'dual':
         return dual(round(self.real, ndigits), 0)
 
     def __abs__(self) -> 'dual':
+        # WARNING: comparison of real values
         return dual(abs(self.real), self.epsilon if self.real >= 0 else -self.epsilon)
 
     def __repr__(self) -> str:
         return f'{type(self).__name__}({self.real!r}, {self.epsilon!r})'
 
-    def __str__(self) -> str:
-        return format(self, '!r')
+    # math functions
 
-    def __format__(self, format_spec: str = '') -> str:
-        is_repr = format_spec == '!r'
-        is_formated = not is_repr and format_spec != ''
+    def sqrt(self) -> 'dual':
+        return dual(sqrt := M.sqrt(self.real), self.epsilon / (2 * sqrt))
 
-        string = ''
-        parenthesis = False
-        inner_parenthesis = False
+    def cbrt(self) -> 'dual':
+        return dual(M.cbrt(self.real), self.epsilon / (3 * M.cbrt(self.real**2)))
 
-        if is_formated or self.real != 0:
-            parenthesis = True
-            real = repr(self.real) if is_repr else format(self.real, format_spec)
-            try:
-                sign = ' + ' if self.epsilon >= 0 else ' - '
-            except Exception:
-                inner_parenthesis = True
-                string += f'({real}) + '
-            else:
-                string += real + sign
+    def sign(self) -> 'dual':
+        # WARNING: comparison of real values
+        return dual((self.real > 0) - (self.real < 0), 0)
 
-        if inner_parenthesis:
-            string += f'({repr(self.epsilon) if is_repr else format(self.epsilon, format_spec)})'
-        elif is_formated or self.epsilon not in (-1, 1):
-            string += repr(abs(self.epsilon)) if is_repr else format(abs(self.epsilon), format_spec)
+    def exp(self) -> 'dual':
+        return dual(exp := M.exp(self.real), exp * self.epsilon)
 
-        string += '\u03b5' if EPSILON_SYMBOL else 'eps'
-        return f'({string})' if parenthesis else string
+    def log(self, base: Optional['dual | Any'] = None) -> 'dual':
+        if base is None:
+            return dual(M.log(self.real), self.epsilon / self.real)
+        elif isinstance(base, dual):
+            return dual(M.log(self.real), self.epsilon / self.real) / base.log()
+        return dual(M.log(self.real, base), self.epsilon / (M.log(base) * self.real))
 
-    if np is not None:
-        def __array__(self, *args, **kwargs):
-            return np.array(self.as_lmatrix(), *args, **kwargs)
+    def norm(self) -> Any:
+        return abs(self.real)
+
+    def gamma(self) -> 'dual':
+        return dual(gamma := M.gamma(self.real), self.epsilon * gamma * M.digamma(self.real))
+
+    def factorial(self) -> 'dual':
+        return dual(factorial := M.factorial(self.real), self.epsilon * factorial * M.digamma(self.real + 1))
+
+    def erf(self) -> 'dual':
+        return dual(M.erf(self.real), self.epsilon * (2 / M.sqrt(M.pi) * M.exp(-self.real**2)))
+
+    def erfc(self) -> 'dual':
+        return dual(M.erfc(self.real), -self.epsilon * (2 / M.sqrt(M.pi) * M.exp(-self.real**2)))
+
+    # trigonometric functions
+
+    def sin(self) -> 'dual':
+        return dual(M.sin(self.real), self.epsilon * M.cos(self.real))
+
+    def cos(self) -> 'dual':
+        return dual(M.cos(self.real), -self.epsilon * M.sin(self.real))
+
+    def tan(self) -> 'dual':
+        return dual(M.tan(self.real), self.epsilon / M.cos(self.real)**2)
+
+    def csc(self) -> 'dual':
+        return dual(csc := 1 / M.sin(self.real), -self.epsilon * csc * (M.cos(self.real) / M.sin(self.real)))
+
+    def sec(self) -> 'dual':
+        return dual(sec := 1 / M.cos(self.real), self.epsilon * sec * M.tan(self.real))
+
+    def cot(self) -> 'dual':
+        return dual(M.cos(self.real) / M.sin(self.real), -self.epsilon / M.sin(self.real)**2)
+
+    # inverse trigonometric functions
+
+    def asin(self) -> 'dual':
+        return dual(M.asin(self.real), self.epsilon / M.sqrt(1 - self.real**2))
+
+    def acos(self) -> 'dual':
+        return dual(M.acos(self.real), -self.epsilon / M.sqrt(1 - self.real**2))
+
+    def atan(self) -> 'dual':
+        return dual(M.atan(self.real), self.epsilon / (1 + self.real**2))
+
+    def acsc(self) -> 'dual':
+        return dual(M.asin(1 / self.real), -self.epsilon / (abs(self.real) * M.sqrt(self.real**2 - 1)))
+
+    def asec(self) -> 'dual':
+        return dual(M.acos(1 / self.real), self.epsilon / (abs(self.real) * M.sqrt(self.real**2 - 1)))
+
+    def acot(self) -> 'dual':
+        return dual(M.pi/2 - M.atan(self.real), -self.epsilon / (1 + self.real**2))
+
+    # hyperbolic functions
+
+    def sinh(self) -> 'dual':
+        return dual(M.sinh(self.real), self.epsilon * M.cosh(self.real))
+
+    def cosh(self) -> 'dual':
+        return dual(M.cosh(self.real), self.epsilon * M.sinh(self.real))
+
+    def tanh(self) -> 'dual':
+        return dual(M.tanh(self.real), self.epsilon / M.cosh(self.real)**2)
+
+    def csch(self) -> 'dual':
+        return dual(csch := 1 / M.sinh(self.real), -self.epsilon * csch * (M.cosh(self.real) / M.sinh(self.real)))
+
+    def sech(self) -> 'dual':
+        return dual(sech := 1 / M.cosh(self.real), -self.epsilon * sech * M.tanh(self.real))
+
+    def coth(self) -> 'dual':
+        return dual(M.cosh(self.real) / M.sinh(self.real), -self.epsilon / M.sinh(self.real)**2)
+
+    # inverse hyperbolic functions
+
+    def asinh(self) -> 'dual':
+        return dual(M.asinh(self.real), self.epsilon / M.sqrt(self.real**2 + 1))
+
+    def acosh(self) -> 'dual':
+        return dual(M.acosh(self.real), self.epsilon / M.sqrt(self.real**2 - 1))
+
+    def atanh(self) -> 'dual':
+        return dual(M.atanh(self.real), self.epsilon / (1 - self.real**2))
+
+    def acsch(self) -> 'dual':
+        return dual(M.asinh(1 / self.real), -self.epsilon / (abs(self.real) * M.sqrt(1 + self.real**2)))
+
+    def asech(self) -> 'dual':
+        return dual(M.acosh(1 / self.real), -self.epsilon / (self.real * M.sqrt(1 - self.real**2)))
+
+    def acoth(self) -> 'dual':
+        return dual(M.atanh(1 / self.real), self.epsilon / (1 - self.real**2))
+
+    # other
 
     def as_tuple(self) -> tuple[Any, Any]:
         return self.real, self.epsilon
@@ -283,3 +411,9 @@ class dual:
     @classmethod
     def from_number(cls, number: Any) -> 'dual':
         return cls(0, number)
+
+    if np is not None:
+        # numpy
+
+        def __array__(self, *args, **kwargs):
+            return np.array(self.as_lmatrix(), *args, **kwargs)

@@ -3,7 +3,7 @@ from .cache import undefined, intern_object, PysUndefined
 from .mapping import GET_BINARY_FUNCTION, GET_UNARY_FUNCTION
 from .position import PysPosition
 from .token import TOKENS, PysToken
-from .utils.decorators import typecheck, immutable, inheritable
+from .utils.decorators import typecheck, immutable, uninheritable
 from .utils.generic import setimuattr
 
 from typing import TYPE_CHECKING, Any, Literal
@@ -25,7 +25,7 @@ class PysNode(Pys):
 
     def __init_subclass__(cls, **kwargs) -> None:
         super().__init_subclass__(**kwargs)
-        inheritable(cls)
+        uninheritable(cls)
 
     def __repr__(self) -> Literal['Node()']:
         return 'Node()'

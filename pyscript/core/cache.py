@@ -1,7 +1,7 @@
 from .bases import Pys
 from .constants import PYSCRIPT_PATH, CORE_PATH, LIBRARIES_PATH, SITE_PACKAGES_PATH, CONFIGURATIONS_PATH, DEFAULT
 from .utils.debug import print_display, print_traceback, clear_shell
-from .utils.decorators import inheritable, singleton
+from .utils.decorators import uninheritable, singleton
 from .utils.module import get_module_candidate
 from .utils.path import base
 
@@ -67,12 +67,12 @@ for name in (
 
 # sentinel
 @singleton
-@inheritable
+@uninheritable
 class PysUndefined(Pys):
 
     __slots__ = ()
 
-    def __new_singleton__(cls) -> 'PysUndefined':
+    def __new__(cls) -> 'PysUndefined':
         global undefined
         undefined = super(cls, cls).__new__(cls)
         return undefined

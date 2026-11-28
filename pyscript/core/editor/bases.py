@@ -2,7 +2,7 @@ from ..bases import Pys
 from ..buffer import PysFileBuffer
 from ..cache import pys_sys
 from ..constants import CONFIGURATIONS_PATH
-from ..utils.decorators import typecheck, inheritable
+from ..utils.decorators import typecheck, uninheritable
 from ..utils.generic import delimuattr
 from ..utils.string import normstr
 
@@ -24,7 +24,7 @@ class PysEditor(Pys):
 
     def __init_subclass__(cls, **kwargs) -> None:
         super().__init_subclass__(**kwargs)
-        inheritable(cls)
+        uninheritable(cls)
 
     def load_configuration(self) -> None:
         try:

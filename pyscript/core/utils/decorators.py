@@ -13,17 +13,33 @@ class _PysUtilities(Pys):
         # circular import problem solved
         from ..cache import pys_sys
         singletons = pys_sys.singletons
-        object = singletons.get(cls, None)
-        if type(object) is not cls:
-            singletons[cls] = object = cls.__new_singleton__(cls, *args, **kwargs)
-        return object
+        obj = singletons.get(cls, None)
+        if type(obj) is not cls:
+            cls.__initialized_singleton__ = False
+            new = cls.__new_singleton__
+            singletons[cls] = obj = new(cls) if new is object.__new__ else new(cls, *args, **kwargs)
+        return obj
+
+    @staticmethod
+    def init_singleton(self, *args, **kwargs):
+        cls = type(self)
+        ret = None
+        if not cls.__initialized_singleton__:
+            init = cls.__init_singleton__
+            ret = (
+                init(self)
+                if init is object.__init__ and cls.__new_singleton__ is not object.__new__ else
+                init(self, *args, **kwargs)
+            )
+            cls.__initialized_singleton__ = True
+        return ret
 
     @staticmethod
     def readonly_attribute(*args, **kwargs):
         raise AttributeError("readonly attribute")
 
     @staticmethod
-    def inheritable_class(cls, *args, **kwargs):
+    def uninheritable_class(cls, *args, **kwargs):
         raise TypeError(f"uninherited class for {cls.__name__}")
 
 TYPECHECK_STACK = 0
@@ -46,12 +62,16 @@ def immutable(cls):
     cls.__delattr__ = _PysUtilities.readonly_attribute
     return cls
 
-def inheritable(cls):
-    cls.__init_subclass__ = MethodType(_PysUtilities.inheritable_class, cls)
+def uninheritable(cls):
+    cls.__init_subclass__ = MethodType(_PysUtilities.uninheritable_class, cls)
     return cls
 
 def singleton(cls):
+    new_original = cls.__new__
+    init_original = cls.__init__
     cls.__new__ = _PysUtilities.new_singleton
-    if not hasattr(cls, '__new_singleton__'):
-        cls.__new_singleton__ = super(cls, cls).__new__
+    cls.__init__ = _PysUtilities.init_singleton
+    cls.__new_singleton__ = new_original
+    cls.__init_singleton__ = init_original
+    cls.__initialized_singleton__ = False
     return cls

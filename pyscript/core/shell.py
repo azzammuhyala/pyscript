@@ -229,12 +229,24 @@ try:
     except:
         HISTORY_LIMIT = 1024
 
+    # saved on `_loaded_strings`
+    @singleton
+    class PysInMemoryHistory(Pys, History):
+
+        def load_history_strings(self) -> list:
+            return []
+
+        def store_string(self, string: str) -> None:
+            pass
+
     # assume that `_loaded_strings` and the file contents have the same history list
     @singleton
-    class PysHistory(Pys, History):
+    class PysFileHistory(Pys, History):
 
-        def __new_singleton__(cls) -> 'PysHistory | InMemoryHistory':
-            return super().__new__(cls) if USE_FILE_HISTORY else InMemoryHistory()
+        def __new__(cls) -> 'PysFileHistory':
+            if not USE_FILE_HISTORY:
+                raise NotImplementedError
+            return super().__new__(cls)
 
         def _write_history_safely(self, mode: str, function: str, *args) -> None:
             try:
@@ -289,6 +301,9 @@ try:
                 self._write_history_safely('a', 'write', f'\x1e{string}\n')
             else:
                 self._manage_history_capacity(self._loaded_strings)
+
+    def get_history():
+        return PysFileHistory() if USE_FILE_HISTORY else PysInMemoryHistory()
 
     class PysPromptToolkitLineShell(PysLineShell, PromptSession):
 
@@ -391,7 +406,7 @@ try:
                 input_processors=[TabsProcessor(tabstop=4)],
                 key_bindings=key_bindings,
                 prompt_continuation=lambda width, line_number, is_soft_wrap: self._ps2,
-                history=PysHistory(),
+                history=get_history(),
                 **other_keyword
             )
 

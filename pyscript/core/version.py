@@ -1,26 +1,26 @@
 from .bases import Pys
 from .cache import pys_sys
 from .mapping import TAG_VERSION_MAP
-from .utils.decorators import immutable, inheritable, singleton
+from .utils.decorators import immutable, uninheritable, singleton
 
 from re import match as match_regex
 from types import NotImplementedType
 from typing import Any
 
-__version__ = '1.15.4'
-__date__ = '16 November 2026, 11:50 UTC+7'
+__version__ = '1.15.5'
+__date__ = '28 November 2026, 17:00 UTC+7'
 __author__ = ('AzzamMuhyala',)
 
 version = pys_sys.version = f'{__version__} ({__date__})'
 
 @singleton
 @immutable
-@inheritable
+@uninheritable
 class PysVersionInfo(Pys, tuple):
 
     __slots__ = ()
 
-    def __new_singleton__(cls) -> 'PysVersionInfo':
+    def __new__(cls) -> 'PysVersionInfo':
         match = match_regex(r'^(\d+)\.(\d+)\.(\d+)((?:a|b|rc)(\d+)|\.(dev|post)(\d+))?$', __version__)
         if not match:
             raise ValueError(f"invalid format version: {__version__!r}")

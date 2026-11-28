@@ -14,6 +14,12 @@ def abspath(path: str) -> str:
     except:
         return path
 
+def fspath(path) -> str:
+    try:
+        return normstr(os.fspath(path))
+    except:
+        return normstr(path)
+
 def base(path: str) -> str:
     return os.path.splitext(os.path.basename(path))[0]
 
@@ -21,5 +27,5 @@ def extension(path: str) -> str:
     return os.path.splitext(path)[1]
 
 def normpath(*paths, absolute: bool = True) -> str:
-    path = os.path.normpath(os.path.sep.join(map(normstr, paths)))
+    path = os.path.normpath(os.path.sep.join(map(fspath, paths)))
     return abspath(path) if absolute else path

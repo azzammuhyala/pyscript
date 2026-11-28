@@ -106,7 +106,6 @@ def visit_SubscriptNode(node: PysSubscriptNode) -> str:
         string += unparse(node.slice)
 
     string += ']'
-
     return string
 
 def visit_CallNode(node: PysCallNode) -> str:
