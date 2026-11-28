@@ -90,9 +90,24 @@ func _exponentialSine(x) {
     return ((E**(1j*x) - E**(-1j*x))/2j).real
 }
 
+func _180bhaskaraSine(x) {
+
+    #               16x(pi - x)
+    # sin(x) ~= ------------------ {0 <= x <= pi}
+    #           5pi^2 - 4x(pi - x)
+
+    a = 4*x*(PI - x)
+    return (4*a)/(5*PI**2 - a)
+}
+
+func _bhaskaraSine(x) {
+    x = normalizeAngle(x)
+    return x < 0 ? -_180bhaskaraSine(x + PI) : _180bhaskaraSine(x)
+}
+
 func radians(deg) => deg * PI/180
 
-sin = _exponentialSine
+sin = _bhaskaraSine
 
 func cos(x) => sin(x + PI/2)
 func tan(x) => sin(x)/cos(x)
@@ -112,14 +127,21 @@ if (__name__ == '__main__') {
         rad = radians(deg)
         info = '{deg:<3} deg ({rad:>20} rad): '.format(deg=deg, rad=rad)
         try {
-            res = '{info}{name}={f1:<25} math.{name}={f2}'.format(
+            r1 = f1(rad)
+            r2 = f2(rad)
+            res = '{info}{name}={r1:<25} math.{name}={r2:<25} {match}'.format(
                 info=info,
                 name=name,
-                f1=f1(rad),
-                f2=f2(rad)
+                r1=r1,
+                r2=r2,
+                $match=ce(r1, r2, rel_tol=1e-1) ? 'match' : 'no match'
             )
         } catch (Exception e) {
-            res = '{info}{name}: {value}'.format(info=info, name=typeof e, value=e)
+            res = '{info}{name}: {value}'.format(
+                info=info,
+                name=typeof e,
+                value=e
+            )
         }
         print(res)
     }

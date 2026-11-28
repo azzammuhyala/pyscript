@@ -14,7 +14,7 @@ FPS = 30
 SCREEN_WIDTH = 500
 SCREEN_HEIGHT = 500
 
-running = True
+running = true
 
 clock = pygame.time.Clock()
 window = sdl.Window('Snake Game', (SCREEN_WIDTH, SCREEN_HEIGHT))

@@ -1,13 +1,17 @@
-from sympy import S, lambdify
-from dual import eps
+import sympy
+import dual
 
-x = S('x')
-func autodiff(f)
-	print(
-		'  f(x) = ', f,
-		'\n  f(x + \u03b5) = ', lambdify(x, f)(eps + x),
-		sep=''
-	)
+dual.set_math_module(sympy)
 
-print("f(x + \u03b5) = f(x) + f'(x)\u03b5\nEx:")
-autodiff(-3*x**3 + 2*x**2 - 4*x + 9)
+x = sympy.S('x')
+d = dual.eps + x
+
+print(-3*d**3 + 2*d**2 - 4*d + 9)
+print((4*d**2 - 2*d)/(2*d + 1))
+print(d.sin())
+print(d.exp())
+print(d.log())
+print(d.sqrt())
+print(d.factorial())
+print((d.sin() * d.cos()).tan())
+print((8 + 4*dual.eps).log(dual.eps*3 + 2))
