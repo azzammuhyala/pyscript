@@ -15,7 +15,7 @@ from .symtab import PysClassSymbolTable, find_closest
 from .token import TOKENS
 from .utils.debug import get_traceback_info
 from .utils.generic import getattribute, dget, dkeys, is_object_of
-from .utils.similarity import diff_get_closest
+from .utils.similarity import get_closest
 
 from collections.abc import Iterable
 from typing import Any, Callable
@@ -815,82 +815,34 @@ def visit_ForNode(node: PysForNode, context: PysContext) -> PysRunTimeResult:
     result._context = context
     register = result.register
     should_return = result.should_return
-    nheader = node.header
-    nheader_length = len(nheader)
 
-    if nheader_length == 2:
-        ndeclaration, niteration = nheader
+    niteration = node.iteration
 
-        iteration = register(get_visitor(niteration.__class__)(niteration, context))
-        if should_return():
-            return result
+    iterator = register(get_visitor(niteration.__class__)(niteration, context))
+    if should_return():
+        return result
 
-        result._position = niteration_position = niteration.position
-        with result:
-            handle_call(getattr(iteration, '__iter__', None), context, niteration_position)
-            next = iter(iteration).__next__
+    result._position = niteration_position = niteration.position
+    with result:
+        handle_call(getattr(iterator, '__iter__', None), context, niteration_position)
+        next = iter(iterator).__next__
 
-        if should_return():
-            return result
+    if should_return():
+        return result
 
-        b_StopIteration = StopIteration
-
-        def condition():
-            with result:
-                handle_call(next, context, niteration_position)
-                register(visit_declaration_from_AssignmentNode(ndeclaration, context, next()))
-            if should_return():
-                error = result.error
-                if error and is_object_of(error.exception, b_StopIteration):
-                    result.failure(None)
-                return False
-            return True
-
-        def update():
-            pass
-
-    elif nheader_length == 3:
-        ndeclaration, ncondition, nupdate = nheader
-
-        if ndeclaration:
-            register(get_visitor(ndeclaration.__class__)(ndeclaration, context))
-            if should_return():
-                return result
-
-        if ncondition:
-            ncondition_class = ncondition.__class__
-            result._position = ncondition.position
-            def condition():
-                value = register(get_visitor(ncondition_class)(ncondition, context))
-                if should_return():
-                    return False
-                with result:
-                    return True if value else False
-
-        else:
-            def condition():
-                return True
-
-        if nupdate:
-            nupdate_class = nupdate.__class__
-            def update():
-                register(get_visitor(nupdate_class)(nupdate, context))
-
-        else:
-            def update():
-                pass
-
+    ndeclaration = node.declaration
     body = node.body
     body_class = body.__class__
 
     while True:
-        done = condition()
-        if should_return():
-            return result
 
-        # no protocol manager is needed because it's already handled in condition()
-        if not done:
-            break
+        with result:
+            handle_call(next, context, niteration_position)
+            register(visit_declaration_from_AssignmentNode(ndeclaration, context, next()))
+
+        if should_return():
+            error = result.error
+            return result.success(None) if error and is_object_of(error.exception, StopIteration) else result
 
         register(get_visitor(body_class)(body, context))
         if should_return():
@@ -900,10 +852,6 @@ def visit_ForNode(node: PysForNode, context: PysContext) -> PysRunTimeResult:
                 break
             else:
                 return result
-
-        update()
-        if should_return():
-            return result
 
     if not result.should_break and (nelse := node.else_):
         register(get_visitor(nelse.__class__)(nelse, context))
@@ -1306,7 +1254,7 @@ def visit_DeleteNode(node: PysDeleteNode, context: PysContext) -> PysRunTimeResu
             with result:
 
                 if not symbol_table.remove(name):
-                    closest_symbol = diff_get_closest(dkeys(symbol_table.symbols), name)
+                    closest_symbol = get_closest(dkeys(symbol_table.symbols), name)
 
                     return result.failure(
                         PysTraceback(
@@ -1362,9 +1310,6 @@ def visit_DeleteNode(node: PysDeleteNode, context: PysContext) -> PysRunTimeResu
                 return result
 
     return result.success(None)
-
-def visit_EllipsisNode(node: PysEllipsisNode, context: PysContext) -> PysRunTimeResult:
-    return PysRunTimeResult().success(...)
 
 def visit_ContinueNode(node: PysContinueNode, context: PysContext) -> PysRunTimeResult:
     return PysRunTimeResult().success_continue()
@@ -1444,7 +1389,7 @@ def visit_declaration_from_AssignmentNode(
         with result:
 
             if not symbol_table.set(name, value, operand=operand):
-                closest_symbol = diff_get_closest(dkeys(symbol_table.symbols), name)
+                closest_symbol = get_closest(dkeys(symbol_table.symbols), name)
 
                 result.failure(
                     PysTraceback(

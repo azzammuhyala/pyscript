@@ -853,6 +853,10 @@ class PysLexer(Pys):
             type = TOKENS['DOUBLE_QUESTION']
             self.advance()
 
+            if self.current_character == '=':
+                type = TOKENS['EQUAL_DOUBLE_QUESTION']
+                self.advance()
+
         self.add_token(type, start)
 
     def make_colon(self) -> None:

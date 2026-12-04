@@ -768,7 +768,7 @@ class PysParser(Pys):
             self.advance()
             self.skip_expression(result)
 
-            return result.success(PysEllipsisNode(token.position))
+            return result.success(PysConstantNode(token.position, ...))
 
         return result.failure(self.new_error("expected expression"), fatal=False)
 
@@ -1638,7 +1638,7 @@ class PysParser(Pys):
             self.advance()
             self.skip(result)
 
-        declaration = result.try_register(self.assignment_statement(self.comparison))
+        declaration = result.try_register(self.assignment_statement(self.primary))
         if result.error:
             return result
 
@@ -1714,14 +1714,31 @@ class PysParser(Pys):
         else:
             self.reverse(advance_count)
 
-        return result.success(
-            PysForNode(
-                position,
-                (declaration, iteration) if foreach else (declaration, condition, update),
-                body,
-                else_
+        if foreach:
+            return result.success(
+                PysForNode(
+                    position,
+                    declaration,
+                    iteration,
+                    body,
+                    else_
+                )
             )
+
+        if update:
+            body = PysStatementsNode(body.position, [body, update])
+
+        node = PysWhileNode(
+            position,
+            condition or PysConstantNode(position, True),
+            body,
+            else_
         )
+
+        if declaration:
+            node = PysStatementsNode(position, [declaration, node])
+
+        return result.success(node)
 
     def while_statement(self) -> PysParserResult:
         result = PysParserResult()
@@ -2296,19 +2313,20 @@ class PysParser(Pys):
 
         if self.current_token.type in (
             TOKENS['EQUAL'],
+            TOKENS['EQUAL_PERCENT'],
+            TOKENS['EQUAL_AMPERSAND'],
+            TOKENS['EQUAL_STAR'],
             TOKENS['EQUAL_PLUS'],
             TOKENS['EQUAL_MINUS'],
-            TOKENS['EQUAL_STAR'],
             TOKENS['EQUAL_SLASH'],
-            TOKENS['EQUAL_DOUBLE_SLASH'],
-            TOKENS['EQUAL_PERCENT'],
             TOKENS['EQUAL_AT'],
-            TOKENS['EQUAL_DOUBLE_STAR'],
-            TOKENS['EQUAL_AMPERSAND'],
-            TOKENS['EQUAL_PIPE'],
             TOKENS['EQUAL_CIRCUMFLEX'],
+            TOKENS['EQUAL_PIPE'],
+            TOKENS['EQUAL_DOUBLE_STAR'],
+            TOKENS['EQUAL_DOUBLE_SLASH'],
             TOKENS['EQUAL_DOUBLE_LESS_THAN'],
-            TOKENS['EQUAL_DOUBLE_GREATER_THAN']
+            TOKENS['EQUAL_DOUBLE_GREATER_THAN'],
+            TOKENS['EQUAL_DOUBLE_QUESTION']
         ):
             operand = self.current_token
 

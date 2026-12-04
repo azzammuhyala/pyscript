@@ -27,8 +27,8 @@ class BFInterpreter {
 
     func __init__(self, source, cells=none, fin=none, fout=none) {
         source = normstr(source)
-        fin = fin ?? default_input
-        fout = fout ?? default_output
+        fin ??= default_input
+        fout ??= default_output
 
         if (cells not instanceof (int, type(none)))
             throw TypeError("BFInterpreter() cells must be integer or none")

@@ -258,22 +258,13 @@ class PysAnalyzer(Pys):
         self.visit(node.body)
 
     def visit_ForNode(self, node: PysForNode) -> None:
-        if len(node.header) == 2:
-            declaration, iteration = node.header
+        self.visit_declaration_from_AssignmentNode(node.declaration, "cannot assign to expression")
+        if self.error:
+            return
 
-            self.visit_declaration_from_AssignmentNode(declaration, "cannot assign to expression")
-            if self.error:
-                return
-
-            self.visit(iteration)
-            if self.error:
-                return
-
-        elif len(node.header) == 3:
-            for element in node.header:
-                self.visit(element)
-                if self.error:
-                    return
+        self.visit(node.iteration)
+        if self.error:
+            return
 
         self.in_loop += 1
 

@@ -16,7 +16,7 @@ def on_click(x, y, button, pressed):
     if not (pressed and button == pynput.mouse.Button.middle):
         return
     keyboard.send('ctrl+x')
-    time.sleep(0.3)
+    time.sleep(0.1)
     pyperclip.copy(f'<div class="pys-code"><pre>{pyscript.pys_highlight(pyperclip.paste(), formatter)}</pre></div>')
     time.sleep(0.1)
     keyboard.send('ctrl+v')

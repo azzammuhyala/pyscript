@@ -188,7 +188,7 @@ try:
                     bygroups(Number.Affix, Number.Hex, Number.Affix)
                 ),
                 (
-                    rf'(?<![\w.])((?:(?:{_integer})?\.{_integer}|{_integer}\.){_scientific}?)({_imaginary})(?![\w.])',
+                    rf'(?<!\w)((?:(?:{_integer})?\.{_integer}|{_integer}\.){_scientific}?)({_imaginary})(?!\w)',
                     bygroups(Number.Float, Number.Affix)
                 ),
                 (
@@ -238,8 +238,8 @@ try:
                 (rf'[\(\),;\[\]{{}}]|\\(?:{_newlines})', Punctuation),
                 (r'\.\.\.', Keyword.Constant),
                 (
-                    r'&&|\*\*|\+\+|--|//|<<|==|>>|\?\?|\|\||!=|%=|&=|\*=|\+=|-=|/=|:=|<=|>=|@=|^=|\|=|~=|\*\*=|//=|<<=|'
-                    r'>>=|->|=>|!>|~!|<>|[!%&\*\+\-\./:<=>\?@^\|~]', Operator
+                    r'\*\*=|//=|<<=|>>=|\?\?=|&&|\*\*|\+\+|--|//|<<|==|>>|\?\?|\|\||!=|%=|&=|\*=|\+=|-=|/=|:=|<=|>=|@=|'
+                    r'^=|\|=|~=|->|=>|!>|~!|<>|[!%&\*\+\-\./:<=>\?@^\|~]', Operator
                 ),
 
                 # Whitespaces

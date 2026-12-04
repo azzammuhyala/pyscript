@@ -1,12 +1,11 @@
 from pyscript.core.nodes import (
     PysNode, PysConstantNode, PysIdentifierNode, PysDictionaryNode, PysSetNode, PysListNode, PysTupleNode, PysCallNode,
-    PysUnaryOperatorNode, PysBinaryOperatorNode, PysEllipsisNode
+    PysUnaryOperatorNode, PysBinaryOperatorNode
 )
 from pyscript.core.position import PysPosition
 from pyscript.core.pysbuiltins import pys_builtins
 from pyscript.core.token import TOKENS, REVERSE_TOKENS
 
-from types import EllipsisType
 from typing import Any, Callable
 
 T_ADD = TOKENS['PLUS']
@@ -77,9 +76,6 @@ def visit_BinaryOperatorNode(node: PysBinaryOperatorNode) -> Any:
     elif operand == T_SUB:
         return visit(node.left) - visit(node.right)
     raise _error(ValueError(f"invalid binary operator node: {REVERSE_TOKENS[operand]}"), node.position)
-
-def visit_EllipsisNode(node: PysEllipsisNode) -> EllipsisType:
-    return ...
 
 get_visitor: Callable[[type[PysNode]], Callable[[PysNode], Any]] = {
     class_node: globals().get('visit_' + class_node.__name__.removeprefix('Pys'), visit_unknown_node)

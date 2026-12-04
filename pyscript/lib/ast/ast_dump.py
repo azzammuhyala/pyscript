@@ -303,7 +303,8 @@ class DumpNode:
         return self._node_representation(
             node,
             [
-                ('header', node.header),
+                ('declaration', node.declaration),
+                ('iteration', node.iteration),
                 ('body', node.body),
                 ('else_', node.else_)
             ]
@@ -403,9 +404,6 @@ class DumpNode:
                 ('targets', node.targets)
             ]
         )
-
-    def visit_EllipsisNode(self, node: PysEllipsisNode) -> str:
-        return self._node_representation(node, [])
 
     def visit_ContinueNode(self, node: PysContinueNode) -> str:
         return self._node_representation(node, [])

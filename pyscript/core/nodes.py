@@ -12,6 +12,16 @@ if TYPE_CHECKING:
     # circular import problem solved
     from .pystypes import jsdict
 
+# NOTE: The node here performs constant folding during the parsing process, invalid syntax might not be detected by the
+#       analyzer.
+
+# For example:
+#     func() {return 42; break}
+
+# A `break` statement should not appear inside a function. However, because there is a `return` statement, Node
+# automatically removes the subsequent code (dead code), causing the analyzer to lose track of the fact that a `break`
+# statement exists within the function which should trigger a `SyntaxError`.
+
 @immutable
 class PysNode(Pys):
 
@@ -411,8 +421,6 @@ class PysStatementsNode(PysNode):
                 new.extend(node.elements)
             else:
                 new.append(node)
-            # sometimes, other _interrupt_nodes blocks further down that violate syntax rules such as
-            # func() {return 42; break} go undetected by the analyzer, but that's fine
             if node.__class__ in _interrupt_nodes:
                 break
 
@@ -626,25 +634,38 @@ class PysWithNode(PysNode):
 
 class PysForNode(PysNode):
 
-    __slots__ = ('header', 'body', 'else_')
+    __slots__ = ('declaration', 'iteration', 'body', 'else_')
 
     @typecheck
     def __new__(
         cls,
         position: PysPosition,
-        header: tuple[PysNode | None, PysNode | None, PysNode | None] | tuple[PysNode, PysNode],
+        declaration: PysNode,
+        iteration: PysNode,
         body: PysNode,
         else_: PysNode | None
-    ) -> 'PysForNode':
+    ) -> 'PysForNode | PysNode':
+        else_ = _optional_part(else_)
+
+        if isinstance(l_iteration := _get_literal_value(iteration), tuple) and not l_iteration:
+            return else_ if else_ else PysStatementsNode(position, [])
 
         self = super().__new__(cls, position)
-        setimuattr(self, 'header', header)
+        setimuattr(self, 'declaration', declaration)
+        setimuattr(self, 'iteration', iteration)
         setimuattr(self, 'body', body)
-        setimuattr(self, 'else_', _optional_part(else_))
+        setimuattr(self, 'else_', else_)
         return self
 
     def __repr__(self) -> str:
-        return f'For(header={self.header!r}, body={self.body!r}, else_={self.else_!r})'
+        return (
+            'For('
+                f'declaration={self.declaration!r}, '
+                f'iteration={self.iteration!r}, '
+                f'body={self.body!r}, '
+                f'else_={self.else_!r}'
+            ')'
+        )
 
 class PysWhileNode(PysNode):
 
@@ -867,13 +888,6 @@ class PysDeleteNode(PysNode):
     def __repr__(self) -> str:
         return f'Delete(targets={self.targets!r})'
 
-class PysEllipsisNode(PysNode):
-
-    __slots__ = ()
-
-    def __repr__(self) -> Literal['Ellipsis()']:
-        return 'Ellipsis()'
-
 class PysContinueNode(PysNode):
 
     __slots__ = ()
@@ -888,7 +902,7 @@ class PysBreakNode(PysNode):
     def __repr__(self) -> Literal['Break()']:
         return 'Break()'
 
-_constant_nodes = frozenset([PysConstantNode, PysDebugNode, PysEllipsisNode])
+_constant_nodes = frozenset([PysConstantNode, PysDebugNode])
 _interrupt_nodes = frozenset([PysReturnNode, PysThrowNode, PysContinueNode, PysBreakNode])
 
 def _get_literal_value(item: Any) -> Any | PysUndefined:

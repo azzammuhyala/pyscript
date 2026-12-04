@@ -37,7 +37,6 @@ static_wrapper_function = (staticmethod,)
 wrapper_function = (MethodType, PysPythonFunction, classmethod)
 python_function = (BuiltinFunctionType, BuiltinMethodType, FunctionType)
 
-pynewobject = object.__new__
 pyvars = builtins.vars
 pydir = builtins.dir
 
@@ -69,7 +68,7 @@ def _unpack_comprehension_function(context: PysContext, position: PysPosition, f
     elif b_isinstance(function, type):
         offset += 1
         check = function.__new__
-        if check is pynewobject:
+        if check is object.__new__:
             check = function.__init__
 
     if b_isinstance(check, PysFunction):
@@ -315,7 +314,6 @@ def breakpoint(context, position):
                         raise SystemExit(exit_code)
 
             except KeyboardInterrupt:
-                shell.reset()
                 custom_print('\r--KeyboardInterrupt--', file=sys.stderr)
 
             except EOFError as e:

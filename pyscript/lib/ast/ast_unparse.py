@@ -148,7 +148,7 @@ def visit_UnaryOperatorNode(node: PysUnaryOperatorNode) -> str:
 def visit_IncrementalNode(node: PysIncrementalNode) -> str:
     operand = SYMBOLS_TOKEN_MAP[node.operand.type]
     target = unparse(node.target)
-    return '(' + (operand + target if node.operand_position == 'left' else target + operand) + ')'
+    return '(' + (operand + target if node.operand_alignment == 'left' else target + operand) + ')'
 
 def visit_StatementsNode(node: PysStatementsNode) -> str:
     return '\n'.join(map(unparse, node.elements))
@@ -197,7 +197,7 @@ def visit_ImportNode(node: PysImportNode) -> str:
 def visit_IfNode(node: PysIfNode) -> str:
     cases = []
 
-    for i, (condition, body) in enumerate(node.cases_body):
+    for i, (condition, body) in enumerate(node.cases):
         case_string = 'if' if i == 0 else 'elif'
         case_string += ' ('
         case_string += unparse(condition)
@@ -209,9 +209,9 @@ def visit_IfNode(node: PysIfNode) -> str:
 
     string = '\n'.join(cases)
 
-    if node.else_body:
+    if node.else_:
         string += '\nelse {\n'
-        string += indent(unparse(node.else_body))
+        string += indent(unparse(node.else_))
         string += '\n}'
 
     return string
@@ -219,7 +219,7 @@ def visit_IfNode(node: PysIfNode) -> str:
 def visit_SwitchNode(node: PysSwitchNode) -> str:
     cases = []
 
-    for condition, body in node.case_cases:
+    for condition, body in node.cases:
         case_string = 'case '
         case_string += unparse(condition)
         case_string += ':\n'
@@ -227,9 +227,9 @@ def visit_SwitchNode(node: PysSwitchNode) -> str:
 
         cases.append(case_string)
 
-    if node.default_body:
+    if node.default:
         default_string = 'default:\n'
-        default_string += indent(unparse(node.default_body))
+        default_string += indent(unparse(node.default))
 
         cases.append(default_string)
 
@@ -273,7 +273,7 @@ def visit_MatchNode(node: PysMatchNode) -> str:
 def visit_TryNode(node: PysTryNode) -> str:
     catch_cases = []
 
-    for (targets, parameter), body in node.catch_cases:
+    for (targets, parameter), body in node.catches:
         name_string = ''
 
         if not (not targets and parameter is None):
@@ -299,14 +299,14 @@ def visit_TryNode(node: PysTryNode) -> str:
     string += '\n}\n'
     string += '\n'.join(catch_cases)
 
-    if node.else_body:
+    if node.else_:
         string += '\nelse {\n'
-        string += indent(unparse(node.else_body))
+        string += indent(unparse(node.else_))
         string += '\n}'
 
-    if node.finally_body:
+    if node.finally_:
         string += '\nfinally {\n'
-        string += indent(unparse(node.finally_body))
+        string += indent(unparse(node.finally_))
         string += '\n}'
 
     return string
@@ -334,32 +334,17 @@ def visit_WithNode(node: PysWithNode) -> str:
 def visit_ForNode(node: PysForNode) -> str:
     string = 'for ('
 
-    if len(node.header) == 2:
-        declaration, iteration = node.header
-
-        string += unparse(declaration)
-        string += ' of '
-        string += unparse(iteration)
-
-    elif len(node.header) == 3:
-        declaration, condition, update = node.header
-
-        if declaration:
-            string += unparse(declaration)
-        string += ';'
-        if condition:
-            string += unparse(condition)
-        string += ';'
-        if update:
-            string += unparse(update)
+    string += unparse(node.declaration)
+    string += ' of '
+    string += unparse(node.iteration)
 
     string += ') {\n'
     string += indent(unparse(node.body))
     string += '\n}'
 
-    if node.else_body:
+    if node.else_:
         string += '\nelse {\n'
-        string += indent(unparse(node.else_body))
+        string += indent(unparse(node.else_))
         string += '\n}'
 
     return string
@@ -371,9 +356,9 @@ def visit_WhileNode(node: PysWhileNode) -> str:
     string += indent(unparse(node.body))
     string += '\n}'
 
-    if node.else_body:
+    if node.else_:
         string += '\nelse {\n'
-        string += indent(unparse(node.else_body))
+        string += indent(unparse(node.else_))
         string += '\n}'
 
     return string
@@ -385,9 +370,9 @@ def visit_DoWhileNode(node: PysDoWhileNode) -> str:
     string += unparse(node.condition)
     string += ')'
 
-    if node.else_body:
+    if node.else_:
         string += '\nelse {\n'
-        string += indent(unparse(node.else_body))
+        string += indent(unparse(node.else_))
         string += '\n}'
 
     return string
@@ -404,9 +389,9 @@ def visit_RepeatNode(node: PysRepeatNode) -> str:
     string += unparse(node.condition)
     string += ')'
 
-    if node.else_body:
+    if node.else_:
         string += '\nelse {\n'
-        string += indent(unparse(node.else_body))
+        string += indent(unparse(node.else_))
         string += '\n}'
 
     return string
@@ -523,9 +508,6 @@ def visit_DeleteNode(node: PysDeleteNode) -> str:
     string = 'del '
     string += ', '.join(map(unparse, node.targets))
     return string
-
-def visit_EllipsisNode(node: PysEllipsisNode) -> Literal['...']:
-    return '...'
 
 def visit_ContinueNode(node: PysContinueNode) -> Literal['continue']:
     return 'continue'

@@ -81,13 +81,12 @@ TOKENS = dfrozen({
     'EQUAL_DOUBLE_SLASH': ord('/') + DOUBLE + WITH_EQUAL,
     'EQUAL_DOUBLE_LESS_THAN': ord('<') + DOUBLE + WITH_EQUAL,
     'EQUAL_DOUBLE_GREATER_THAN': ord('>') + DOUBLE + WITH_EQUAL,
-    'MINUS_GREATER_THAN': ord('-') + SPECIAL,
-    'EQUAL_ARROW': ord('>') + SPECIAL,
+    'EQUAL_DOUBLE_QUESTION': ord('?') + DOUBLE + WITH_EQUAL,
     'EXCLAMATION_GREATER_THAN': ord('!') + SPECIAL,
-    'EXCLAMATION_TILDE': ord('~') + SPECIAL,
+    'MINUS_GREATER_THAN': ord('-') + SPECIAL,
     'LESS_THAN_GREATER_THAN': ord('<') + SPECIAL,
-    'KEYWORD_TYPEOF': ord('t') + SPECIAL,
-    'KEYWORD_INSTANCEOF': ord('i') + SPECIAL
+    'EQUAL_ARROW': ord('>') + SPECIAL,
+    'EXCLAMATION_TILDE': ord('~') + SPECIAL
 })
 
 REVERSE_TOKENS = dfrozen({type: name for name, type in TOKENS.items()})

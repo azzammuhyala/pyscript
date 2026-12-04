@@ -13,6 +13,7 @@ contains       = lambda a, b : a in b
 not_contains   = lambda a, b : a not in b
 and_op         = lambda a, b : a and b
 or_op          = lambda a, b : a or b
+nullish_op     = lambda a, b : b if a is None else a
 not_isinstance = lambda a, b : not isinstance(a, b)
 typeof         = lambda a : type(a).__name__
 
@@ -38,6 +39,7 @@ GET_BINARY_FUNCTION = {
     TOKENS['DOUBLE_LESS_THAN']: lshift,
     TOKENS['DOUBLE_EQUAL']: eq,
     TOKENS['DOUBLE_GREATER_THAN']: rshift,
+    TOKENS['DOUBLE_QUESTION']: nullish_op,
     TOKENS['DOUBLE_PIPE']: or_op,
     TOKENS['EQUAL_EXCLAMATION']: ne,
     TOKENS['EQUAL_PERCENT']: imod,
@@ -56,10 +58,11 @@ GET_BINARY_FUNCTION = {
     TOKENS['EQUAL_DOUBLE_SLASH']: ifloordiv,
     TOKENS['EQUAL_DOUBLE_LESS_THAN']: ilshift,
     TOKENS['EQUAL_DOUBLE_GREATER_THAN']: irshift,
-    # TOKENS['EXCLAMATION_TILDE']: nce,
-    TOKENS['MINUS_GREATER_THAN']: contains,
+    TOKENS['EQUAL_DOUBLE_QUESTION']: nullish_op,
     TOKENS['EXCLAMATION_GREATER_THAN']: not_contains,
-    TOKENS['LESS_THAN_GREATER_THAN']: ne
+    TOKENS['MINUS_GREATER_THAN']: contains,
+    TOKENS['LESS_THAN_GREATER_THAN']: ne,
+    # TOKENS['EXCLAMATION_TILDE']: nce
 }.__getitem__
 
 GET_UNARY_FUNCTION = {
@@ -209,9 +212,10 @@ SYMBOLS_TOKEN_MAP = dfrozen({
     TOKENS['EQUAL_DOUBLE_SLASH']: '//=',
     TOKENS['EQUAL_DOUBLE_LESS_THAN']: '<<=',
     TOKENS['EQUAL_DOUBLE_GREATER_THAN']: '>>=',
-    TOKENS['MINUS_GREATER_THAN']: '->',
-    TOKENS['EQUAL_ARROW']: '=>',
+    TOKENS['EQUAL_DOUBLE_QUESTION']: '??=',
     TOKENS['EXCLAMATION_GREATER_THAN']: '!>',
-    TOKENS['EXCLAMATION_TILDE']: '~!',
-    TOKENS['LESS_THAN_GREATER_THAN']: '<>'
+    TOKENS['MINUS_GREATER_THAN']: '->',
+    TOKENS['LESS_THAN_GREATER_THAN']: '<>',
+    TOKENS['EQUAL_ARROW']: '=>',
+    TOKENS['EXCLAMATION_TILDE']: '~!'
 })

@@ -8,7 +8,7 @@ from .symtab import PysSymbolTable
 from .utils.debug import custom_print
 from .utils.decorators import immutable
 from .utils.generic import setimuattr, dinit, drepr, dor, dror, dior, dsetitem, ddelitem, ditems
-from .utils.similarity import diff_get_closest
+from .utils.similarity import get_closest
 from .utils.string import join
 
 from itertools import islice
@@ -173,7 +173,7 @@ class PysFunction(PysObject):
                 )
 
             elif name not in code_parameter_names:
-                closest_argument = diff_get_closest(code_parameter_names, name)
+                closest_argument = get_closest(code_parameter_names, name)
                 hint_message = "" if closest_argument is None else f". Did you mean {closest_argument!r}?"
 
                 raise PysSignal(

@@ -24,10 +24,8 @@ if (shell.ADVANCE_LINE_SHELL_SUPPORT) {
             explorer.clear(HISTORY_PATH)
         }
     } else {
-        func clear() {
+        func clear()
             history._loaded_strings.clear()
-            history._storage.clear()
-        }
     }
 
 } else {

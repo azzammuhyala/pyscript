@@ -158,14 +158,8 @@ def walk(node: PysNode) -> Generator[PysNode, None, None]:
     elif isinstance(node, PysForNode):
         yield node
 
-        if len(node.header) == 2:
-            yield from walk(node.header[0])
-            yield from walk(node.header[1])
-
-        elif len(node.header) == 3:
-            for part in node.header:
-                if part:
-                    yield from walk(part)
+        yield from walk(node.declaration)
+        yield from walk(node.iteration)
 
         yield from walk(node.body)
 

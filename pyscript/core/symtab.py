@@ -4,7 +4,7 @@ from .cache import PysUndefined, undefined
 from .mapping import GET_BINARY_FUNCTION
 from .token import TOKENS
 from .utils.generic import dcontains, dgetitem, dsetitem, ddelitem, dget, dkeys
-from .utils.similarity import diff_get_closest
+from .utils.similarity import get_closest
 
 from types import ModuleType
 from typing import Any, Optional
@@ -83,7 +83,7 @@ def find_closest(symbol_table: PysSymbolTable, name: str) -> str | None:
     if builtins is not undefined:
         update(dkeys(builtins))
 
-    return diff_get_closest(symbols, name)
+    return get_closest(symbols, name)
 
 def new_module_namespace(
     *,

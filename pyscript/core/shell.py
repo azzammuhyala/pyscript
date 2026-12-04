@@ -167,47 +167,46 @@ class PysLineShell(PysIncompleteHandler):
 class PysClassicLineShell(PysLineShell):
 
     def prompt(self) -> str | Literal[0, 1]:
-        reset = self.reset
-        is_multiline = self._is_multiline
-        process_line = self._process_line
-        process_command = self._process_command
-
         multiline = False
-        reset()
+        self.reset()
 
-        while True:
+        try:
 
-            try:
+            while True:
 
-                if multiline:
-                    text = input(self.ps2)
+                try:
+
+                    if multiline:
+                        text = input(self.ps2)
+                    else:
+                        text = input(self.ps1)
+                        code = self._process_command(text)
+                        if code is not None:
+                            if code == -1:
+                                continue
+                            return code
+
+                except (OSError, ValueError):
+                    return 0
+
+                except (MemoryError, UnicodeDecodeError):
+                    self.reset()
+                    custom_print("InputError", file=sys.stderr)
+                    continue
+
+                self._process_line(text)
+
+                if self._is_multiline():
+                    multiline = True
                 else:
-                    text = input(self.ps1)
-                    code = process_command(text)
-                    if code is not None:
-                        if code == -1:
-                            continue
-                        return code
+                    return self.text
 
-            except (OSError, ValueError):
-                return 0
-
-            except (MemoryError, UnicodeDecodeError):
-                custom_print("InputError", file=sys.stderr)
-                continue
-
-            process_line(text)
-
-            if is_multiline():
-                multiline = True
-            else:
-                text = self.text
-                reset()
-                return text
+        finally:
+            self.reset()
 
 try:
     from prompt_toolkit.formatted_text import ANSI
-    from prompt_toolkit.history import History, InMemoryHistory
+    from prompt_toolkit.history import History
     from prompt_toolkit.layout.processors import TabsProcessor
     from prompt_toolkit.key_binding import KeyBindings
     from prompt_toolkit.lexers import PygmentsLexer
@@ -354,11 +353,8 @@ try:
             def _(event):
                 buffer = self.default_buffer
                 document = buffer.document
-                reset = self.reset
                 is_multiline = self._is_multiline
                 process_line = self._process_line
-
-                reset()
 
                 # Ctrl + Z
                 if document.current_line_before_cursor.startswith('\x1a'):
@@ -371,14 +367,12 @@ try:
                 for i, line in enumerate((buffer.text + '\n').splitlines()):
                     process_line(line)
                     if self._must_break:
-                        reset()
                         buffer.validate_and_handle()
                         return
                     if i == row and is_multiline():
                         should_process_lines = False
 
                 if should_process_lines and not is_multiline():
-                    reset()
                     buffer.validate_and_handle()
                     return
 
@@ -411,31 +405,33 @@ try:
             )
 
         def prompt(self) -> str | Literal[0, 1]:
-            prompt = PromptSession.prompt
-            process_command = self._process_command
-
             self.reset()
 
-            while True:
+            try:
 
-                try:
-                    text = prompt(self, self._ps1)
+                while True:
 
-                    if '\n' not in text:
-                        code = process_command(text)
-                        if code is not None:
-                            if code == -1:
-                                continue
-                            return code
+                    try:
+                        text = PromptSession.prompt(self, self._ps1)
 
-                    return text
+                        if '\n' not in text:
+                            code = self._process_command(text)
+                            if code is not None:
+                                if code == -1:
+                                    continue
+                                return code
 
-                except (OSError, ValueError):
-                    return 0
+                        return text
 
-                except (MemoryError, UnicodeDecodeError):
-                    custom_print("InputError", file=sys.stderr)
-                    continue
+                    except (OSError, ValueError):
+                        return 0
+
+                    except (MemoryError, UnicodeDecodeError):
+                        self.reset()
+                        custom_print("InputError", file=sys.stderr)
+
+            finally:
+                self.reset()
 
         @property
         def ps1(self) -> str:

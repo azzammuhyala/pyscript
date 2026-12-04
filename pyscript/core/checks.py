@@ -1,19 +1,7 @@
 from .constants import KEYWORDS, CONSTANT_KEYWORDS
 from .mapping import BRACKETS_MAP
-from .nodes import *
+from .nodes import PysSetNode, PysListNode, PysTupleNode
 from .token import TOKENS
-
-is_expression = frozenset([
-    PysConstantNode, PysDebugNode, PysIdentifierNode, PysDictionaryNode, PysSetNode, PysListNode, PysTupleNode,
-    PysAttributeNode, PysSubscriptNode, PysCallNode, PysChainOperatorNode, PysTernaryOperatorNode,
-    PysBinaryOperatorNode, PysUnaryOperatorNode, PysIncrementalNode, PysMatchNode, PysFunctionNode, PysEllipsisNode
-]).__contains__
-
-is_statement = frozenset([
-    PysStatementsNode, PysAssignmentNode, PysImportNode, PysIfNode, PysSwitchNode, PysTryNode, PysWithNode, PysForNode,
-    PysWhileNode, PysDoWhileNode, PysRepeatNode, PysClassNode, PysGlobalNode, PysReturnNode, PysThrowNode,
-    PysAssertNode, PysDeleteNode, PysContinueNode, PysBreakNode
-]).__contains__
 
 is_sequence = frozenset([PysSetNode, PysListNode, PysTupleNode]).__contains__
 is_keyword = frozenset(KEYWORDS).__contains__

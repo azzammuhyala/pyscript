@@ -57,10 +57,10 @@ class Parser {
             if (!source)
                 throw ValueError("Parser(): source got empty tuple")
 
-            for (i, token of enumerate(source)) {
-                if (!(token instanceof _pyscript.token.PysToken))
+            for (token of source) {
+                if (token not instanceof _pyscript.token.PysToken)
                     throw TypeError("Parser(): source must be tuple of tokens")
-                if (token.type in (TOKENS['COMMENT'], TOKENS['NONE']))
+                elif (token.type in (TOKENS['COMMENT'], TOKENS['NONE']))
                     throw ValueError("Parser(): source token with COMMENT or NONE is invalid")
             }
 
@@ -80,7 +80,7 @@ class Parser {
             compiled = 'none'
         }
 
-        if (!(flags instanceof int))
+        if (flags not instanceof int)
             throw TypeError("Parser(): flags must be integer")
 
         _pyscript.utils.generic.setimuattr(self, 'source', source)

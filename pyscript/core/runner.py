@@ -391,7 +391,6 @@ def pys_shell(
                     line += 1
 
             except KeyboardInterrupt:
-                shell.reset()
                 custom_print(f'\r{bmagenta}KeyboardInterrupt{reset}', file=sys.stderr)
 
             except EOFError:

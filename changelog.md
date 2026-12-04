@@ -1,9 +1,10 @@
 # Change Logs
 
-## [1.15.5] - 28/11/2026
+## [1.16.0] - 04/12/2026
 
 ### Added
-- Added of several mathematical functions to the `dual` library.
+- Addition of functions/methods to the `dual` library: `factorial()` and `conjugate()`.
+- Addition of the `??=` operator.
 - _etc._
 
 ### Fixed
@@ -11,5 +12,5 @@
 - _etc._
 
 ### Removed
-- Magic method for `format()` in the `dual` library.
+- `PysEllipsisNode` has been removed and replaced by `PysConstantNode`.
 - _etc._

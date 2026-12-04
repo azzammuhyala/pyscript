@@ -24,13 +24,38 @@ class _DefaultMath:
     def __init__(self) -> None:
 
         def normalize_wrapper(func: Callable) -> Callable:
-            def normalize(*args, **kwargs) -> int | float | complex | Any:
+            def normalize(*args, **kwargs) -> Any:
                 result = func(*args, **kwargs)
-                result = result.real if isinstance(result, complex) and result.imag == 0 else result
-                return int(result) if isinstance(result, float) and result.is_integer() else result
+                return result.real if isinstance(result, complex) and result.imag == 0 else result
             return normalize
 
-        # math or cmath doesn't have digamma function [𝜓(x)]
+        @normalize_wrapper
+        def gamma(x: complex | Any) -> Any:
+            is_complex = isinstance(x, complex)
+
+            if (x.real if is_complex else x) < 0.5:
+                return M.pi / (M.sin(M.pi * x) * gamma(1 - x))
+
+            P = (
+                0.99999999999980993,
+                676.5203681218851,
+                -1259.1392167224028,
+                771.32342877765313,
+                -176.61502916214059,
+                12.507343278686905,
+                -0.13857109526572012,
+                9.9843695780195716e-6,
+                1.5056327351493116e-7
+            )
+
+            x -= 1
+            y = P[0]
+            for i in range(1, len(P)):
+                y += P[i] / (x + i)
+
+            t = x + 7.5
+            return M.sqrt(2 * M.pi) * y * M.exp((x + 0.5) * M.log(t) - t)
+
         @normalize_wrapper
         def digamma(x: complex | Any) -> Any:
             is_complex = isinstance(x, complex)
@@ -57,7 +82,10 @@ class _DefaultMath:
         self._attributes = {
             key: normalize_wrapper(value) if callable(value) else value
             for key, value in (vars(math) | vars(cmath)).items()
-        } | {'digamma': digamma}
+        } | {
+            'gamma': gamma,
+            'digamma': digamma
+        }
 
     def __getattr__(self, name: str) -> Any:
         return self._attributes[name]
@@ -199,8 +227,11 @@ class dual:
         return dual(1, 0) if other == 0 else dual(self.real**other, self.epsilon * other * self.real**(other - 1))
 
     def __rpow__(self, other: 'dual | Any') -> 'dual':
-        return other**self if isinstance(other, dual) else dual(
-            real := other ** self.real,
+        if isinstance(other, dual):
+            return other**self
+        real = other ** self.real
+        return dual(
+            real,
             self.epsilon * real * M.log(other)
         )
 
@@ -285,34 +316,48 @@ class dual:
 
     # math functions
 
-    def sqrt(self) -> 'dual':
-        return dual(sqrt := M.sqrt(self.real), self.epsilon / (2 * sqrt))
+    def norm(self) -> Any:
+        return abs(self.real)
 
-    def cbrt(self) -> 'dual':
-        return dual(M.cbrt(self.real), self.epsilon / (3 * M.cbrt(self.real**2)))
+    def conjugate(self) -> 'dual':
+        return dual(self.real, -self.epsilon)
 
     def sign(self) -> 'dual':
         # WARNING: comparison of real values
         return dual((self.real > 0) - (self.real < 0), 0)
 
+    def sqrt(self) -> 'dual':
+        sqrt = M.sqrt(self.real)
+        return dual(sqrt, self.epsilon / (2 * sqrt))
+
+    def cbrt(self) -> 'dual':
+        return dual(M.cbrt(self.real), self.epsilon / (3 * M.cbrt(self.real**2)))
+
     def exp(self) -> 'dual':
-        return dual(exp := M.exp(self.real), exp * self.epsilon)
+        exp = M.exp(self.real)
+        return dual(exp, exp * self.epsilon)
 
     def log(self, base: Optional['dual | Any'] = None) -> 'dual':
         if base is None:
             return dual(M.log(self.real), self.epsilon / self.real)
         elif isinstance(base, dual):
-            return dual(M.log(self.real), self.epsilon / self.real) / base.log()
-        return dual(M.log(self.real, base), self.epsilon / (M.log(base) * self.real))
-
-    def norm(self) -> Any:
-        return abs(self.real)
+            log_a = M.log(self.real)
+            log_c = M.log(base.real)
+            return dual(
+                log_a / log_c,
+                self.epsilon / (self.real * log_c) - (base.epsilon * log_a) / (base.real * log_c**2)
+            )
+        log_base = M.log(base)
+        return dual(M.log(self.real) / log_base, self.epsilon / (log_base * self.real))
 
     def gamma(self) -> 'dual':
-        return dual(gamma := M.gamma(self.real), self.epsilon * gamma * M.digamma(self.real))
+        gamma = M.gamma(self.real)
+        return dual(gamma, self.epsilon * gamma * M.digamma(self.real))
 
     def factorial(self) -> 'dual':
-        return dual(factorial := M.factorial(self.real), self.epsilon * factorial * M.digamma(self.real + 1))
+        real = self.real + 1
+        gamma = M.gamma(real)
+        return dual(gamma, self.epsilon * gamma * M.digamma(real))
 
     def erf(self) -> 'dual':
         return dual(M.erf(self.real), self.epsilon * (2 / M.sqrt(M.pi) * M.exp(-self.real**2)))
@@ -332,10 +377,12 @@ class dual:
         return dual(M.tan(self.real), self.epsilon / M.cos(self.real)**2)
 
     def csc(self) -> 'dual':
-        return dual(csc := 1 / M.sin(self.real), -self.epsilon * csc * (M.cos(self.real) / M.sin(self.real)))
+        csc = 1 / M.sin(self.real)
+        return dual(csc, -self.epsilon * csc * (M.cos(self.real) / M.sin(self.real)))
 
     def sec(self) -> 'dual':
-        return dual(sec := 1 / M.cos(self.real), self.epsilon * sec * M.tan(self.real))
+        sec = 1 / M.cos(self.real)
+        return dual(sec, self.epsilon * sec * M.tan(self.real))
 
     def cot(self) -> 'dual':
         return dual(M.cos(self.real) / M.sin(self.real), -self.epsilon / M.sin(self.real)**2)
@@ -372,10 +419,12 @@ class dual:
         return dual(M.tanh(self.real), self.epsilon / M.cosh(self.real)**2)
 
     def csch(self) -> 'dual':
-        return dual(csch := 1 / M.sinh(self.real), -self.epsilon * csch * (M.cosh(self.real) / M.sinh(self.real)))
+        csch = 1 / M.sinh(self.real)
+        return dual(csch, -self.epsilon * csch * (M.cosh(self.real) / M.sinh(self.real)))
 
     def sech(self) -> 'dual':
-        return dual(sech := 1 / M.cosh(self.real), -self.epsilon * sech * M.tanh(self.real))
+        sech = 1 / M.cosh(self.real)
+        return dual(sech, -self.epsilon * sech * M.tanh(self.real))
 
     def coth(self) -> 'dual':
         return dual(M.cosh(self.real) / M.sinh(self.real), -self.epsilon / M.sinh(self.real)**2)
