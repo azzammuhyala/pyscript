@@ -1,6 +1,10 @@
 # Change Logs
 
-## [1.3.6] - 01/09/2026
+## [1.3.7] - 04/12/2026
+
+### Added
+- `??=` Operator.
+- Comment continuation.
 
 ### Fixed
-- I forgot comma on snippet match bruh..
+- Fixed several bugs.

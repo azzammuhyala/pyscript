@@ -1,7 +1,18 @@
 {
     "comments": {
-        "lineComment": "#"
+        "lineComment": {
+            "comment": "#"
+        }
     },
+    "onEnterRules": [
+        {
+            "beforeText": "^\\s*#\\s*\\S+.*$",
+            "action": {
+                "indent": "none",
+                "appendText": "# "
+            }
+        }
+    ],
     "brackets": [
         ["{", "}"],
         ["[", "]"],
