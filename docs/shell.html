@@ -20,18 +20,21 @@
         <script src="https://cdn.jsdelivr.net/npm/xterm/lib/xterm.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit/lib/xterm-addon-fit.js"></script>
         <style>
-            body {
-                width: 100vw;
-                height: 100vh;
+            html, body {
                 margin: 0;
+                height: 100%;
+                overflow: hidden;
+                overscroll-behavior: none;
+                touch-action: none;
+            }
+
+            body {
+                position: fixed;
+                inset: 0;
                 padding: 10px;
                 box-sizing: border-box;
-                overflow: hidden;
                 background: #202020;
-                position: fixed;
-                top: 0;
-                left: 0;
-                overscroll-behavior: none;
+                height: 100dvh;
             }
 
             #terminal-container {
@@ -103,18 +106,14 @@
             fitAddon.fit();
 
             if (window.visualViewport) {
-
-                const resizeToViewport = () => {
+                window.visualViewport.addEventListener('resize', () => {
                     if (window.visualViewport) {
                         const vv = window.visualViewport;
                         document.body.style.height = `${vv.height}px`;
                         document.body.style.top = `${vv.offsetTop}px`;
                     }
                     fitAddon.fit();
-                }
-
-                window.visualViewport.addEventListener('resize', resizeToViewport);
-                window.visualViewport.addEventListener('scroll', resizeToViewport);
+                });
             } else {
                 window.addEventListener('resize', fitAddon.fit.bind(fitAddon));
             }
