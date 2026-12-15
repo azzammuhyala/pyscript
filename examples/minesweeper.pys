@@ -5,9 +5,10 @@ if (sys.version_info < (1, 8, 1)) {
     throw RuntimeError("this minesweeper only works on PyScript 1.8.1+")
 }
 
-import random  # randomizing bomb placement
-import ansi    # coloring on the terminal
-import os      # to clear up the terminal
+import itertools  # for itertools.product
+import random     # randomizing bomb placement
+import ansi       # coloring on the terminal
+import os         # to clear up the terminal
 
 # for recursive settings (in Python, the maximum recursive runs may not be the same)
 sys = pyimport('sys')
@@ -53,30 +54,51 @@ class MineSweeper {
     func __init__(self, cellSize, bombsCount) {
         if (not isinstance(cellSize, (tuple, list)))
             throw TypeError("MineSweeper(): cellSize must be tuple or list")
-        if (len(cellSize) != 2)
-            throw ValueError("MineSweeper(): cellSize must have a length of 2")
+        elif (len(cellSize) != 2)
+            throw ValueError("MineSweeper(): cellSize must have 2 length of integers")
 
         w, h = cellSize
 
         if (not isinstance(w, int))
             throw TypeError("MineSweeper(): width must be integer")
-        if (not isinstance(h, int))
+        elif (not isinstance(h, int))
             throw TypeError("MineSweeper(): height must be integer")
-        if (w < 3)
+        elif (w < 3)
             throw ValueError("MineSweeper(): width must be greater than 3")
-        if (h < 3)
+        elif (h < 3)
             throw ValueError("MineSweeper(): height must be greater than 3")
 
         if (not isinstance(bombsCount, int))
             throw TypeError("MineSweeper(): bombsCount must be integer")
 
         totalCell = w * h - 1
-
         if (bombsCount > totalCell)
             throw ValueError("MineSweeper(): bombsCount cannot more than {}".format(totalCell))
 
         self.cellSize = cellSize
         self.bombsCount = bombsCount
+    }
+
+    # create an iteration object for 3x3 neighboring coordinates
+    func _3x3_neighbor(self, position) {
+        w, h = self.cellSize
+        col, row = position
+
+        return itertools.product(
+            range(max(0, col - 1), min(w, col + 2)),
+            range(max(0, row - 1), min(h, row + 2))
+        )
+    }
+
+    # to get this is very rare!
+    func _is9(self, position) {
+        bombsCount = 0
+
+        for (c, r of self._3x3_neighbor(position))
+            if (self.board[r][c] == 9)
+                bombsCount++
+
+        return bombsCount == 9
     }
 
     # create empty dug, flags and board
@@ -134,17 +156,14 @@ class MineSweeper {
                 # STEP 3: determine the number of bombs around the 3x3 area
                 number = 0
 
-                for (r of range(max(0, row - 1), min(h, row + 2))) {
-                    for (c of range(max(0, col - 1), min(w, col + 2))) {
-                        # is a middle cell
-                        if (col == c and r == row)
-                            continue
-
-                        # if there is a bomb
-                        if (self.board[r][c] == 9)
-                            number++
-                    }
-                }
+                for (c, r of self._3x3_neighbor((col, row)))
+                    if (
+                        # is not a middle cell and ...
+                        not (col == c and r == row) and
+                        # there is a bomb
+                        self.board[r][c] == 9
+                    )
+                        number++
 
                 # set the cell value
                 self.board[row][col] = number
@@ -155,12 +174,12 @@ class MineSweeper {
     # dig a cell and determine whether chooses a cell containing a bomb or not
     func dig(self, position, _recursive=false) {
         w, h = self.cellSize
-        col, row = position
 
         # if the cell is marked with a flag then it is safe without doing anything
         if (position in self.flags)
             return true
 
+        col, row = position
         cell = self.board[row][col]
 
         # if the cell is a bomb, then lose
@@ -173,25 +192,19 @@ class MineSweeper {
         if (
             # not for recursive
             not _recursive and
-
             # not for marked with a flag
             position not in self.flags and
-
             # cell have been dug
             position in self.dug and
-
             # cell value is must be between 1 to 7 (8 is not included because all neighbor cells are bombs)
             0 < cell < 8
         ) {
             # count the number of flags in a 3x3 area
             count = 0
 
-            for (r of range(max(0, row - 1), min(h, row + 2))) {
-                for (c of range(max(0, col - 1), min(w, col + 2))) {
-                    if ((c, r) in self.flags)
-                        count++
-                }
-            }
+            for (pos of self._3x3_neighbor(position))
+                if (pos in self.flags)
+                    count++
 
             # if the cell marked with the flag has the same number as this cell value, then chording is active
             chording = cell == count
@@ -205,20 +218,16 @@ class MineSweeper {
             return true
 
         # dig recursive 3x3 area
-        for (r of range(max(0, row - 1), min(h, row + 2))) {
-            for (c of range(max(0, col - 1), min(w, col + 2))) {
-                pos = (c, r)
+        for (pos of self._3x3_neighbor(position)) {
+            # the marked position is dug
+            if (pos in self.dug)
+                continue
 
-                # the marked position is dug
-                if (pos in self.dug)
-                    continue
+            safe = self.dig(pos, _recursive=true)
 
-                safe = self.dig(pos, _recursive=true)
-
-                # if the cell is a bomb, then lose
-                if (not safe)
-                    return false
-            }
+            # if the cell is a bomb, then lose
+            if (not safe)
+                return false
         }
 
         # everything is successful and safe
@@ -227,8 +236,6 @@ class MineSweeper {
 
     # set the flag position (toggle)
     func setFlag(self, position) {
-        col, row = position
-
         # if the position has been dug
         if (position in self.dug)
             return;
@@ -240,23 +247,8 @@ class MineSweeper {
             self.flags.add(position)
     }
 
-    # to get this is very rare!
-    func _is9(self, position) {
-        w, h = self.cellSize
-        col, row = position
-
-        bombsCount = 0
-
-        for (r of range(max(0, row - 1), min(h, row + 2)))
-            for (c of range(max(0, col - 1), min(w, col + 2)))
-                if (self.board[r][c] == 9)
-                    bombsCount++
-
-        return bombsCount == 9
-    }
-
     # displays the board
-    func showBoard(self, safe=none) {
+    func showBoard(self, safe=none, lastPositionGuess=none) {
         gameOver = safe is not none
         w, h = self.cellSize
 
@@ -292,6 +284,8 @@ class MineSweeper {
                     elif (safe) {
                         buffer += ' {}F\x1b[0m '.format(flagColor)
                     }
+                    elif (not safe and position == lastPositionGuess)
+                        buffer += '{} @ \x1b[0m'.format(bombColor)
                     elif (cell == 9) {
                         if self._is9(position)
                             buffer += '{} 9 \x1b[0m'.format(bombColor)
@@ -423,7 +417,7 @@ class MineSweeper {
 
         # show board and bombs
         clear()
-        self.showBoard(safe=safe)
+        self.showBoard(safe=safe, lastPositionGuess=position)
 
         # determine win and lose
         print(safe ? '\x1b[32mYou Win!\x1b[0m' : '\x1b[31mYou Lose!\x1b[0m')
