@@ -2,7 +2,7 @@ from .bases import Pys
 from .constants import NO_COLOR
 from .utils.string import indent
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     # circular import problem solved
@@ -19,7 +19,7 @@ class PysTraceback(Pys):
         exception: BaseException | type[BaseException],
         context: 'PysContext',
         position: 'PysPosition',
-        primary: Optional['PysTraceback'] = None,
+        primary: 'PysTraceback | None' = None,
         implicit: bool = False
     ) -> None:
 

@@ -14,7 +14,7 @@ from .utils.decorators import typecheck
 from .utils.generic import setimuattr, dfrozen
 from .utils.string import indent
 
-from typing import Any, Callable, Optional
+from typing import Any, Callable
 
 import sys
 
@@ -33,8 +33,8 @@ class PysParser(Pys):
         tokens: tuple[PysToken, ...] | tuple[PysToken],
         flags: int = DEFAULT,
         parser_flags: int = DEFAULT,
-        context_parent: Optional[PysContext] = None,
-        context_parent_entry_position: Optional[PysPosition] = None
+        context_parent: PysContext | None = None,
+        context_parent_entry_position: PysPosition | None = None
     ) -> None:
 
         self.tokens = tokens
@@ -46,7 +46,7 @@ class PysParser(Pys):
     @typecheck
     def parse(
         self,
-        function: Optional[Callable[[], PysParserResult]] = None
+        function: Callable[[], PysParserResult] | None = None
     ) -> tuple[PysNode, None] | tuple[None, PysTraceback]:
 
         self.token_index = 0
@@ -80,7 +80,7 @@ class PysParser(Pys):
         if not (self.flags & NO_WARNING):
             custom_print(message, file=sys.stderr)
 
-    def new_error(self, message: str, position: Optional[PysPosition] = None) -> PysTraceback:
+    def new_error(self, message: str, position: PysPosition | None = None) -> PysTraceback:
         return PysTraceback(
             SyntaxError(message),
             PysContext(
@@ -209,7 +209,7 @@ class PysParser(Pys):
 
         return result.success(assignment)
 
-    def expression(self, function: Optional[Callable[[], PysParserResult]] = None) -> PysParserResult:
+    def expression(self, function: Callable[[], PysParserResult] | None = None) -> PysParserResult:
         function = function or self.single_expression
         result = PysParserResult()
 
@@ -1891,7 +1891,7 @@ class PysParser(Pys):
             )
         )
 
-    def class_statement(self, decorators: Optional[list[PysNode]] = None) -> PysParserResult:
+    def class_statement(self, decorators: list[PysNode] | None = None) -> PysParserResult:
         result = PysParserResult()
         start = self.current_token.position.start
 
@@ -1965,7 +1965,7 @@ class PysParser(Pys):
             )
         )
 
-    def func_expression(self, decorators: Optional[list[PysNode]] = None) -> PysParserResult:
+    def func_expression(self, decorators: list[PysNode] | None = None) -> PysParserResult:
         result = PysParserResult()
         position = self.current_token.position
         start = position.start
@@ -2304,7 +2304,7 @@ class PysParser(Pys):
 
         return result.failure(self.new_error("expected function or class declaration after decorator"))
 
-    def assignment_statement(self, function: Optional[Callable[[], PysParserResult]] = None) -> PysParserResult:
+    def assignment_statement(self, function: Callable[[], PysParserResult] | None = None) -> PysParserResult:
         result = PysParserResult()
 
         node = result.register(self.expression(function))

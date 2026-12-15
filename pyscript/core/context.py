@@ -4,8 +4,6 @@ from .constants import DEFAULT
 from .position import PysPosition
 from .symtab import PysSymbolTable, PysClassSymbolTable
 
-from typing import Optional
-
 class PysContext(Pys):
 
     __slots__ = ('file', 'name', 'qualname', 'flags', 'symbol_table', 'parent', 'parent_entry_position')
@@ -14,12 +12,12 @@ class PysContext(Pys):
         self,
         *,
         file: PysFileBuffer,
-        name: Optional[str] = None,
-        qualname: Optional[str] = None,
-        flags: Optional[int] = None,
-        symbol_table: Optional[PysSymbolTable] = None,
-        parent: Optional['PysContext'] = None,
-        parent_entry_position: Optional[PysPosition] = None
+        name: str | None = None,
+        qualname: str | None = None,
+        flags: int | None = None,
+        symbol_table: PysSymbolTable | None = None,
+        parent: 'PysContext | None' = None,
+        parent_entry_position: PysPosition | None = None
     ) -> None:
 
         if flags is None and parent:

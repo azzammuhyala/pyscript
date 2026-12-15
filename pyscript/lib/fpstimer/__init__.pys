@@ -1,4 +1,6 @@
-from py_fpstimer import FPSTimer, fpstimer
+from py_fpstimer import FPSTimer
+
+fpstimer = FPSTimer()
 
 __all__ = (
     'FPSTimer',

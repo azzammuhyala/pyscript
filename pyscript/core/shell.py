@@ -228,7 +228,7 @@ try:
     except:
         HISTORY_LIMIT = 1024
 
-    # saved on `_loaded_strings`
+    # history list saved on `_loaded_strings`
     @singleton
     class PysInMemoryHistory(Pys, History):
 
@@ -301,7 +301,7 @@ try:
             else:
                 self._manage_history_capacity(self._loaded_strings)
 
-    def get_history():
+    def get_history() -> PysFileHistory | PysInMemoryHistory:
         return PysFileHistory() if USE_FILE_HISTORY else PysInMemoryHistory()
 
     class PysPromptToolkitLineShell(PysLineShell, PromptSession):
@@ -353,14 +353,16 @@ try:
             def _(event):
                 buffer = self.default_buffer
                 document = buffer.document
-                is_multiline = self._is_multiline
-                process_line = self._process_line
+
+                self.reset()
 
                 # Ctrl + Z
                 if document.current_line_before_cursor.startswith('\x1a'):
                     self.app.exit(exception=EOFError)
                     return
 
+                is_multiline = self._is_multiline
+                process_line = self._process_line
                 row = document.cursor_position_row
                 should_process_lines = True
 

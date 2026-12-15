@@ -45,10 +45,7 @@ class PysConstantNode(PysNode):
     __slots__ = ('value',)
 
     @typecheck
-    def __new__(cls, position: PysPosition, value: Any | PysNode) -> 'PysConstantNode | PysNode':
-        if isinstance(value, PysNode):
-            return value
-
+    def __new__(cls, position: PysPosition, value: Any) -> 'PysConstantNode':
         self = super().__new__(cls, position)
         setimuattr(self, 'value', intern_object(value))
         return self
@@ -163,14 +160,14 @@ class PysSubscriptNode(PysNode):
         target: PysNode,
         slice: PysNode | slice | list[PysNode | slice]
     ) -> 'PysSubscriptNode | PysConstantNode':
-        if (
-            (l_target := _get_literal_value(target)) is not undefined and
-            (l_slice := _get_literal_value(slice)) is not undefined
-        ):
-            try:
-                return PysConstantNode(position, l_target[l_slice])
-            except:
-                pass
+
+        if (l_slice := _get_literal_value(slice)) is not undefined:
+            if (l_target := _get_literal_value(target)) is not undefined:
+                try:
+                    return PysConstantNode(position, l_target[l_slice])
+                except:
+                    pass
+            slice = PysConstantNode(position, l_slice)
 
         self = super().__new__(cls, position)
         setimuattr(self, 'target', target)
@@ -527,6 +524,13 @@ class PysSwitchNode(PysNode):
         cases: list[tuple[PysNode, PysNode]],
         default: PysNode | None
     ) -> 'PysSwitchNode | PysNode':
+
+        if (l_target := _get_literal_value(target)) is not undefined:
+            for i, (condition, _) in enumerate(cases):
+                if (l_condition := _get_literal_value(condition)) is undefined or l_target == l_condition:
+                    break
+            cases = cases[i:]
+
         default = _optional_part(default)
         if not (cases or default):
             return target

@@ -1,8 +1,6 @@
 from time import monotonic, sleep
 from pyscript.core.utils.decorators import immutable, uninheritable, singleton
 
-from typing import Optional
-
 @singleton
 @immutable
 @uninheritable
@@ -16,12 +14,7 @@ class FPSTimer:
     _rawTime = 0.0
     _framesPerSecond = 0.0
 
-    def __new__(cls) -> 'FPSTimer':
-        global fpstimer
-        fpstimer = super(cls, cls).__new__(cls)
-        return fpstimer
-
-    def tick(self, framerate: Optional[int | float] = None) -> float:
+    def tick(self, framerate: int | float | None = None) -> float:
         currentTime = monotonic()
         framerate = FPSTimer._framerate if framerate is None else framerate
         lastTick = FPSTimer._lastTick
@@ -55,5 +48,3 @@ class FPSTimer:
 
     def set_framerate(self, framerate: int | float) -> None:
         FPSTimer._framerate = framerate
-
-FPSTimer()

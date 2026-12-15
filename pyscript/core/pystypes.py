@@ -13,7 +13,7 @@ from .utils.string import join
 
 from itertools import islice
 from types import MethodType
-from typing import Any, Callable, Optional
+from typing import Any, Callable
 
 class PysObject(Pys):
     __slots__ = ()
@@ -305,7 +305,7 @@ class PysPrinter(PysObject):
 
     __slots__ = ('name', 'text')
 
-    def __init__(self, name: str, text: Optional[str] = None) -> None:
+    def __init__(self, name: str, text: str | None = None) -> None:
         setimuattr(self, 'name', name)
         setimuattr(self, 'text', text)
 

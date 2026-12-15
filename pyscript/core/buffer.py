@@ -6,7 +6,7 @@ from .utils.string import normstr
 
 from io import IOBase
 from types import BuiltinMethodType
-from typing import Iterable, Optional
+from typing import Iterable
 
 @immutable
 class PysBuffer(Pys):
@@ -19,7 +19,7 @@ class PysFileBuffer(PysBuffer):
     def __new__(
         cls,
         text: 'str | bytes | bytearray | Iterable | BuiltinMethodType | IOBase | PysFileBuffer',
-        name: Optional[str | bytes] = None
+        name: str | bytes | None = None
     ) -> 'PysFileBuffer':
 
         if isinstance(text, PysFileBuffer):

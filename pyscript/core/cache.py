@@ -65,17 +65,11 @@ for name in (
     if hasattr(sys, name):
         setattr(pys_sys, name, getattr(sys, name))
 
-# sentinel
 @singleton
 @uninheritable
 class PysUndefined(Pys):
 
     __slots__ = ()
-
-    def __new__(cls) -> 'PysUndefined':
-        global undefined
-        undefined = super(cls, cls).__new__(cls)
-        return undefined
 
     def __repr__(self) -> Literal['undefined']:
         return 'undefined'
@@ -83,4 +77,5 @@ class PysUndefined(Pys):
     def __bool__(self) -> Literal[False]:
         return False
 
-PysUndefined()
+# sentinel
+undefined = PysUndefined()

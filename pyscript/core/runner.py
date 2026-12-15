@@ -23,7 +23,7 @@ from .utils.generic import dclear, get_frame, get_locals
 from .version import version
 
 from types import ModuleType
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 
 import os
 import sys
@@ -49,10 +49,10 @@ def pys_runner(
     file: PysFileBuffer,
     mode: Literal['exec', 'eval', 'single'],
     symbol_table: PysSymbolTable,
-    flags: Optional[int] = None,
+    flags: int | None = None,
     parser_flags: int = DEFAULT,
-    context_parent: Optional[PysContext] = None,
-    context_parent_entry_position: Optional[PysPosition] = None
+    context_parent: PysContext | None = None,
+    context_parent_entry_position: PysPosition | None = None
 ) -> PysExecuteResult:
 
     """
@@ -175,7 +175,7 @@ def pys_runner(
 @typecheck
 def pys_exec(
     source,
-    globals: Optional[dict[str, Any] | PysSymbolTable | PysUndefined] = None,
+    globals: dict[str, Any] | PysSymbolTable | PysUndefined | None = None,
     flags: int = DEFAULT,
     parser_flags: int = DEFAULT
 ) -> None | PysExecuteResult:
@@ -220,7 +220,7 @@ def pys_exec(
 @typecheck
 def pys_eval(
     source,
-    globals: Optional[dict[str, Any] | PysSymbolTable | PysUndefined] = None,
+    globals: dict[str, Any] | PysSymbolTable | PysUndefined | None = None,
     flags: int = DEFAULT,
     parser_flags: int = DEFAULT
 ) -> Any | PysExecuteResult:
@@ -288,7 +288,7 @@ def pys_require(name, flags: int = DEFAULT) -> ModuleType | Any:
 
 @typecheck
 def pys_shell(
-    globals: Optional[dict[str, Any] | PysSymbolTable | PysUndefined] = None,
+    globals: dict[str, Any] | PysSymbolTable | PysUndefined | None = None,
     flags: int = DEFAULT,
     parser_flags: int = DEFAULT
 ) -> int | Any:

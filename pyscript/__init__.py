@@ -14,7 +14,7 @@ from .core.constants import (
 )
 from .core.cache import pys_sys, undefined
 from .core.highlight import (
-    HLFMT_HTML, HLFMT_ANSI, HLFMT_BBCODE, pys_highlight, PygmentsPyScriptStyle, PygmentsPyScriptLexer,
+    HLFMT_HTML, HLFMT_ANSI, HLFMT_BBCODE, HLFMT_LATEX, pys_highlight, PygmentsPyScriptStyle, PygmentsPyScriptLexer,
     PygmentsPyScriptShellLexer
 )
 from .core.runner import pys_runner, pys_exec, pys_eval, pys_require, pys_shell
@@ -37,6 +37,7 @@ __all__ = (
     'HLFMT_HTML',
     'HLFMT_ANSI',
     'HLFMT_BBCODE',
+    'HLFMT_LATEX',
     'undefined',
     'pys_sys',
     'version',

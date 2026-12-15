@@ -6,7 +6,8 @@ from .core.constants import (
 )
 from .core import editor
 from .core.highlight import (
-    PYGMENTS, HLFMT_HTML, HLFMT_ANSI, HLFMT_BBCODE, pys_highlight, PygmentsPyScriptStyle, PygmentsPyScriptLexer
+    PYGMENTS, HLFMT_HTML, HLFMT_ANSI, HLFMT_BBCODE, HLFMT_LATEX, pys_highlight, PygmentsPyScriptStyle,
+    PygmentsPyScriptLexer
 )
 from .core.runner import _namespace_to_symbol_table, pys_runner, pys_shell
 from .core.utils.debug import USE_NOTEBOOK, custom_print
@@ -24,12 +25,12 @@ if PYGMENTS:
     )
 
     FORMATER_PYGMENTS_MAP = {
-        'pm-bbcode': BBCodeFormatter,
-        'pm-html': HtmlFormatter,
-        'pm-latex': LatexFormatter,
-        'pm-terminal': TerminalFormatter,
-        'pm-true-terminal': TerminalTrueColorFormatter,
-        'pm-256-terminal': Terminal256Formatter
+        'p-bbcode': BBCodeFormatter,
+        'p-html': HtmlFormatter,
+        'p-latex': LatexFormatter,
+        'p-terminal': TerminalFormatter,
+        'p-true-terminal': TerminalTrueColorFormatter,
+        'p-256-terminal': Terminal256Formatter
     }
 
 from argparse import OPTIONAL, REMAINDER, ArgumentParser
@@ -50,7 +51,8 @@ else:
 FORMATER_HIGHLIGHT_MAP = {
     'html': HLFMT_HTML,
     'ansi': HLFMT_ANSI,
-    'bbcode': HLFMT_BBCODE
+    'bbcode': HLFMT_BBCODE,
+    'latex': HLFMT_LATEX
 }
 
 editors = tuple(editor for editor in editor.__all__ if editor != 'bases')
@@ -384,23 +386,16 @@ if args.file is not None:
     elif args.highlight:
         try:
             if args.highlight in FORMATER_HIGHLIGHT_MAP:
-                custom_print(
-                    pys_highlight(
-                        source=file,
-                        formatter=FORMATER_HIGHLIGHT_MAP[args.highlight]
-                    )
-                )
+                custom_print(pys_highlight(
+                    source=file,
+                    formatter=FORMATER_HIGHLIGHT_MAP[args.highlight]
+                ))
             else:
-                custom_print(
-                    highlight(
-                        code=file.text,
-                        lexer=PygmentsPyScriptLexer(),
-                        formatter=FORMATER_PYGMENTS_MAP[args.highlight](
-                            style=PygmentsPyScriptStyle,
-                            full=True
-                        )
-                    )
-                )
+                custom_print(highlight(
+                    code=file.text,
+                    lexer=PygmentsPyScriptLexer(),
+                    formatter=FORMATER_PYGMENTS_MAP[args.highlight](style=PygmentsPyScriptStyle, full=True)
+                ))
         except BaseException as e:
             argument_error('-l/--highlight', e)
 

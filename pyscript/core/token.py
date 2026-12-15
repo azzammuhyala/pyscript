@@ -2,7 +2,7 @@ from .bases import Pys
 from .utils.decorators import TYPECHECK_STACK, immutable
 from .utils.generic import setimuattr, dfrozen
 
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     # circular import problem solved
@@ -98,7 +98,7 @@ class PysToken(Pys):
 
     # cannot use @pyscript.core.utils.decorator.typecheck because the 'PysPosition' annotation is unknown at runtime
     # so checking arguments is doing manually.
-    def __init__(self, type: int, position: 'PysPosition', value: Optional[Any] = None) -> None:
+    def __init__(self, type: int, position: 'PysPosition', value: Any = None) -> None:
         if TYPECHECK_STACK > 0:
             if not isinstance(type, int):
                 raise TypeError('type must be integer')

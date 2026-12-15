@@ -3,7 +3,7 @@ from .buffer import PysFileBuffer
 from .checks import is_constant_keyword, is_left_bracket, is_bracket, is_public_attribute
 from .constants import KEYWORDS, CONSTANT_KEYWORDS, LEXER_HIGHLIGHT
 from .lexer import PysLexer
-from .mapping import HIGHLIGHT_MAP, BRACKETS_MAP
+from .mapping import HIGHLIGHT_MAP, ESCAPE_LATEX_MAP, BRACKETS_MAP
 from .position import PysPosition
 from .pysbuiltins import pys_builtins
 from .token import TOKENS
@@ -13,7 +13,8 @@ from .utils.generic import dfrozen
 from .utils.string import normstr
 
 from html import escape as html_escape
-from typing import Callable, Iterator, Optional
+from re import compile as compile_regex, escape as regex_escape
+from typing import Callable, Iterator
 
 BUILTIN_TYPES = frozenset(
     name
@@ -27,6 +28,9 @@ BUILTIN_FUNCTIONS = frozenset(
     if is_public_attribute(name) and callable(object) and not isinstance(object, type)
 )
 
+def _sortlendescent(iterable):
+    return sorted(iterable, key=lambda item: -len(item))
+
 try:
     from pygments.lexer import RegexLexer, include, bygroups
     from pygments.style import Style
@@ -37,7 +41,7 @@ try:
 
     _brackets_tokens = dfrozen({index: getattr(Punctuation, f'Brackets{index}') for index in range(3)})
     _set_constant_keywords = frozenset(CONSTANT_KEYWORDS)
-    _keywords = '|'.join(KEYWORDS)
+    _keywords = '|'.join(_sortlendescent(KEYWORDS))
     _unicode_name = f'[{xid_start}][{xid_continue}]*'
     _newlines = r'\r\n|\r|\n'
     _integer = r'[0-9](?:_?[0-9])*'
@@ -204,26 +208,20 @@ try:
                 (r'#', Comment.Single, 'in-comment'),
 
                 # Class definition
-                (
-                    rf'\b(class)\b{_follow_identifier}',
-                    bygroups(Keyword.Constant, Whitespace, Name.Class)
-                ),
+                (rf'\b(class)\b{_follow_identifier}', bygroups(Keyword.Constant, Whitespace, Name.Class)),
 
                 # Function definition
-                (
-                    rf'\b(func|function)\b{_follow_identifier}',
-                    bygroups(Keyword.Constant, Whitespace, Name.Function)
-                ),
+                (rf'\b(function|func)\b{_follow_identifier}', bygroups(Keyword.Constant, Whitespace, Name.Function)),
 
                 # Keywords
-                (rf'\b({"|".join(frozenset(KEYWORDS) ^ _set_constant_keywords)})\b', Keyword),
-                (rf'\b({"|".join(_set_constant_keywords)})\b', Keyword.Constant),
+                (rf'\b({"|".join(_sortlendescent(frozenset(KEYWORDS) ^ _set_constant_keywords))})\b', Keyword),
+                (rf'\b({"|".join(_sortlendescent(_set_constant_keywords))})\b', Keyword.Constant),
 
                 # Built-in types and exceptions
-                (rf'{_dollar}\b(?:{"|".join(BUILTIN_TYPES)})\b', Name.Class.Builtin),
+                (rf'{_dollar}\b(?:{"|".join(_sortlendescent(BUILTIN_TYPES))})\b', Name.Class.Builtin),
 
                 # Built-in functions
-                (rf'{_dollar}\b(?:{"|".join(BUILTIN_FUNCTIONS)})\b', Name.Function.Builtin),
+                (rf'{_dollar}\b(?:{"|".join(_sortlendescent(BUILTIN_FUNCTIONS))})\b', Name.Function.Builtin),
 
                 # Function calls
                 (rf'{_dollar}\b{_unicode_name}\b(?=\s*\()', Name.Function),
@@ -251,7 +249,7 @@ try:
             ],
 
             'code-tags': [
-                (r'\b(BUG|FIXME|HACK|NOTE|TODO|XXX)\b', Keyword.Codetag)
+                (r'\b(FIXME|HACK|NOTE|TODO|BUG|XXX)\b', Keyword.Codetag)
             ],
 
             'string-escapes': [
@@ -332,14 +330,17 @@ try:
             brackets_stack = []
 
             for index, token, value in super().get_tokens_unprocessed(*args, **kwargs):
-                if token is Punctuation and len(value) == 1 and is_bracket(ttype := ord(value)):
-                    if is_left_bracket(ttype):
+
+                if token is Punctuation and len(value) == 1 and is_bracket(token_type := ord(value)):
+
+                    if is_left_bracket(token_type):
                         token = _brackets_tokens[len(brackets_stack) % 3]
-                        brackets_stack.append(ttype)
-                    elif not (brackets_stack and BRACKETS_MAP[brackets_stack.pop()] == ttype):
+                        brackets_stack.append(token_type)
+                    elif not (brackets_stack and BRACKETS_MAP[brackets_stack.pop()] == token_type):
                         token = Error
                     else:
                         token = _brackets_tokens[len(brackets_stack) % 3]
+
                 yield index, token, value
 
     class PygmentsPyScriptShellLexer(PygmentsPyScriptLexer):
@@ -391,34 +392,37 @@ class PysHighlightFormatter(Pys):
         self.open_block = open_block
         self.close_block = close_block
 
-        self._type = 'start'
+        self._last_type = 'start'
         self._open = False
 
     def __call__(self, type: str, position: PysPosition, content: str) -> str:
         if type == 'end':
             if self._open:
-                result = self.close_block(position, self._type)
+                result = self.close_block(position, self._last_type)
                 self._open = False
             else:
                 result = ''
             type = 'start'
 
-        elif type == self._type and self._open:
+        elif type == self._last_type and self._open:
             result = self.content_block(position, content)
 
         else:
-            result = ''
-            if self._open:
-                result += self.close_block(position, self._type)
+            result = self.close_block(position, self._last_type) if self._open else ''
             result += self.open_block(position, type) + self.content_block(position, content)
             self._open = True
 
-        self._type = type
+        self._last_type = type
         return result
 
-def _ansi_open_block(position, type):
+_latex_escape = compile_regex('|'.join(map(regex_escape, _sortlendescent(ESCAPE_LATEX_MAP.keys())))).sub
+
+def _to_rgb(type):
     color = HIGHLIGHT_MAP.get(type, HIGHLIGHT_MAP['default'])
-    return acolor(int(color[i:i+2], 16) for i in range(1, 6, 2))
+    return (int(color[i:i+2], 16) for i in range(1, 6, 2))
+
+def _latex_group(match):
+    return ESCAPE_LATEX_MAP[match.group()]
 
 HLFMT_HTML = PysHighlightFormatter(
     lambda position, content: normstr(html_escape(content)).replace('\n', '<br>'),
@@ -428,7 +432,7 @@ HLFMT_HTML = PysHighlightFormatter(
 
 HLFMT_ANSI = PysHighlightFormatter(
     lambda position, content: normstr(content),
-    _ansi_open_block,
+    lambda position, type: acolor(_to_rgb(type)),
     lambda position, type: '\x1b[0m',
 )
 
@@ -438,12 +442,19 @@ HLFMT_BBCODE = PysHighlightFormatter(
     lambda position, type: '[/color]',
 )
 
-del _ansi_open_block
+# \usepackage{xcolor}
+HLFMT_LATEX = PysHighlightFormatter(
+    lambda position, content: normstr(_latex_escape(_latex_group, content)).replace('\n', r'\\'),
+    lambda position, type: '\\textcolor[RGB]{' + ','.join(map(str, _to_rgb(type))) + '}{',
+    lambda position, type: '}',
+)
+
+del _sortlendescent
 
 @typecheck
 def pys_highlight(
     source,
-    formatter: Optional[Callable[[str, PysPosition, str], str]] = None,
+    formatter: Callable[[str, PysPosition, str], str] | None = None,
     max_bracket_level: int = 3
 ) -> str:
 

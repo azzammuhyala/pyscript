@@ -131,9 +131,24 @@ ESCAPE_CHARACTERS_MAP = dfrozen({
     'v': '\v'
 })
 
+ESCAPE_LATEX_MAP = dfrozen({
+    '&': r'\&',
+    '%': r'\%',
+    '$': r'\$',
+    '#': r'\#',
+    '_': r'\_',
+    '{': r'\{',
+    '}': r'\}',
+    '~': r'\textasciitilde{}',
+    '^': r'\textasciicircum{}',
+    '\\': r'\textbackslash{}',
+    '\t': r'~~~~',
+    ' ': r'~'
+})
+
 BASE_INTEGER_LITERAL = dfrozen({
-    'b': (2,  '01'),
-    'o': (8,  '01234567'),
+    'b': (2, '01'),
+    'o': (8, '01234567'),
     'x': (16, '0123456789abcdefABCDEF')
 })
 

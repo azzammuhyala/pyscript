@@ -1,6 +1,6 @@
 from inspect import currentframe
 from types import FrameType, UnionType
-from typing import Any, Optional, Sequence
+from typing import Any, Sequence
 
 import os
 import sys
@@ -42,7 +42,7 @@ def get_locals(deep: int = 0) -> dict[str, Any]:
         return locals if isinstance(locals, dict) else dict(locals)
     return {}
 
-def get_sequence(object: Sequence, key: Any, default: Optional[Any] = None) -> Any:
+def get_sequence(object: Sequence, key: Any, default: Any = None) -> Any:
     try:
         return object[key]
     except LookupError:

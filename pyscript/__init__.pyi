@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Any, Callable, Iterable, Literal, Optional
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Literal
 
 if TYPE_CHECKING:
     from .core.buffer import PysFileBuffer
@@ -36,6 +36,7 @@ DICT_TO_JSDICT: int
 HLFMT_HTML: PysHighlightFormatter
 HLFMT_ANSI: PysHighlightFormatter
 HLFMT_BBCODE: PysHighlightFormatter
+HLFMT_LATEX: PysHighlightFormatter
 
 pys_sys: ModuleType
 undefined: PysUndefined
@@ -44,7 +45,7 @@ version_info: PysVersionInfo
 
 def pys_highlight(
     source: str | bytes | bytearray | Iterable | BuiltinMethodType | IOBase | PysFileBuffer,
-    formatter: Optional[Callable[[str, PysPosition, str], str]] = None,
+    formatter: Callable[[str, PysPosition, str], str] | None = None,
     max_bracket_level: int = 3
 ) -> str: ...
 
@@ -52,22 +53,22 @@ def pys_runner(
     file: PysFileBuffer,
     mode: Literal['exec', 'eval', 'single'],
     symbol_table: PysSymbolTable,
-    flags: Optional[int] = None,
+    flags: int | None = None,
     parser_flags: int = DEFAULT,
-    context_parent: Optional[PysContext] = None,
-    context_parent_entry_position: Optional[PysPosition] = None
+    context_parent: PysContext | None = None,
+    context_parent_entry_position: PysPosition | None = None
 ) -> PysExecuteResult: ...
 
 def pys_exec(
     source: str | bytes | bytearray | Iterable | BuiltinMethodType | IOBase | PysFileBuffer,
-    globals: Optional[dict[str, Any] | PysSymbolTable | PysUndefined] = None,
+    globals: dict[str, Any] | PysSymbolTable | PysUndefined | None = None,
     flags: int = DEFAULT,
     parser_flags: int = DEFAULT
 ) -> None | PysExecuteResult: ...
 
 def pys_eval(
     source: str | bytes | bytearray | Iterable | BuiltinMethodType | IOBase | PysFileBuffer,
-    globals: Optional[dict[str, Any] | PysSymbolTable | PysUndefined] = None,
+    globals: dict[str, Any] | PysSymbolTable | PysUndefined | None = None,
     flags: int = DEFAULT,
     parser_flags: int = DEFAULT
 ) -> Any | PysExecuteResult: ...
@@ -78,7 +79,7 @@ def pys_require(
 ) -> ModuleType | Any: ...
 
 def pys_shell(
-    globals: Optional[dict[str, Any] | PysSymbolTable | PysUndefined] = None,
+    globals: dict[str, Any] | PysSymbolTable | PysUndefined | None = None,
     flags: int = DEFAULT,
     parser_flags: int = DEFAULT
 ) -> int | Any: ...

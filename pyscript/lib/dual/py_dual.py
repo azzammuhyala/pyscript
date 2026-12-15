@@ -4,7 +4,7 @@ from pyscript.core.pysbuiltins import ce, nce
 from pyscript.core.utils.decorators import immutable, singleton
 from pyscript.core.utils.generic import setimuattr, is_environ
 
-from typing import Any, Callable, Optional, SupportsIndex
+from typing import Any, Callable, SupportsIndex
 
 import cmath
 import math
@@ -31,9 +31,7 @@ class _DefaultMath:
 
         @normalize_wrapper
         def gamma(x: complex | Any) -> Any:
-            is_complex = isinstance(x, complex)
-
-            if (x.real if is_complex else x) < 0.5:
+            if (x.real if isinstance(x, complex) else x) < 0.5:
                 return M.pi / (M.sin(M.pi * x) * gamma(1 - x))
 
             P = (
@@ -59,7 +57,6 @@ class _DefaultMath:
         @normalize_wrapper
         def digamma(x: complex | Any) -> Any:
             is_complex = isinstance(x, complex)
-
             if (x.real if is_complex else x) < 0.5:
                 return digamma(1 - x) - M.pi / M.tan(M.pi * x)
 
@@ -304,7 +301,7 @@ class dual:
     def __trunc__(self) -> 'dual':
         return dual(M.trunc(self.real), 0)
 
-    def __round__(self, ndigits: Optional[SupportsIndex] = None) -> 'dual':
+    def __round__(self, ndigits: SupportsIndex | None = None) -> 'dual':
         return dual(round(self.real, ndigits), 0)
 
     def __abs__(self) -> 'dual':
@@ -337,7 +334,7 @@ class dual:
         exp = M.exp(self.real)
         return dual(exp, exp * self.epsilon)
 
-    def log(self, base: Optional['dual | Any'] = None) -> 'dual':
+    def log(self, base: 'dual | Any' = None) -> 'dual':
         if base is None:
             return dual(M.log(self.real), self.epsilon / self.real)
         elif isinstance(base, dual):

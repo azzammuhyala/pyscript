@@ -45,8 +45,7 @@ def _magic_method(
     position: PysPosition,
     object: Any,
     name: str,
-    *args,
-    **kwargs
+    *args, **kwargs
 ) -> Any | NotImplementedType:
     method = getattr(object, name, None)
     if callable(method):
@@ -385,7 +384,7 @@ def dir(context, position, *args):
 def exec(context, position, source, globals=None):
 
     """
-    exec(source: str | bytes | bytearray | Iterable | IOBase, globals: Optional[dict] = None) -> None
+    exec(source: str | bytes | bytearray | Iterable | IOBase, globals: dict | None = None) -> None
 
     Executes PyScript code statements from the given source.
 
@@ -415,7 +414,7 @@ def exec(context, position, source, globals=None):
 def eval(context, position, source, globals=None):
 
     """
-    eval(source: str | bytes | bytearray | Iterable | IOBase, globals: Optional[dict] = None) -> None
+    eval(source: str | bytes | bytearray | Iterable | IOBase, globals: dict | None = None) -> None
 
     Executes a PyScript code expression from the given source.
 
@@ -587,7 +586,7 @@ def comprehension(context, position, init, wrap, condition=None):
     comprehension(
         init: Iterable[Any],
         wrap: Callable[[Any], Any],
-        condition: Optional[Callable[[Any], bool]] = None
+        condition: Callable[[Any], bool] | None = None
     ) -> Iterable[Any]
 
     A replacement function for Python's list comprehension, which uses the syntax

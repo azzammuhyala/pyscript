@@ -202,7 +202,7 @@ try:
             self.text.edit_modified(False)
 
             self.text.bind('<<Modified>>', on_modified)
-            self.text.bind('<Control-Return>', on_enter)
+            self.text.bind('<Return>', on_enter)
             self.text.bind('<Control-j>', on_enter)
             self.text.bind('<Shift-Tab>', on_dedent)
             self.text.bind('<ISO_Left_Tab>', on_dedent)

@@ -13,7 +13,7 @@ from .utils.decorators import typecheck
 from .utils.string import indent
 
 from unicodedata import lookup as unicode_lookup
-from typing import Any, Optional
+from typing import Any
 
 import sys
 
@@ -25,8 +25,8 @@ class PysLexer(Pys):
         file: PysFileBuffer,
         flags: int = DEFAULT,
         parser_flags: int = DEFAULT,
-        context_parent: Optional[PysContext] = None,
-        context_parent_entry_position: Optional[PysPosition] = None
+        context_parent: PysContext | None = None,
+        context_parent_entry_position: PysPosition | None = None
     ) -> None:
 
         self.file = file
@@ -184,7 +184,7 @@ class PysLexer(Pys):
     def character_are(self, string_method: str, *args, **kwargs) -> bool:
         return self.read_more() and getattr(self.current_character, string_method)(*args, **kwargs)
 
-    def add_token(self, type: int, start: Optional[int] = None, value: Optional[Any] = None) -> None:
+    def add_token(self, type: int, start: int | None = None, value: Any = None) -> None:
         if self.error is None and self.tokens is not None:
 
             if start is None:

@@ -1,3 +1,5 @@
+from typing import Callable
+
 import sys
 
 INITIALIZED = False
@@ -87,7 +89,7 @@ def is_initialized() -> bool:
 def getwch() -> str:
     codes = getch()
     first = codes[0]
-    if first >= 0xF0:   extra = 3
+    if   first >= 0xF0: extra = 3
     elif first >= 0xE0: extra = 2
     elif first >= 0xC0: extra = 1
     else:               extra = 0
@@ -95,7 +97,7 @@ def getwch() -> str:
         codes += getch()
     return codes.decode('utf-8', errors='replace')
 
-def getach(f=getch) -> bytes | str:
+def getach(f: Callable[[], bytes] | Callable[[], str] = getch) -> bytes | str:
     codes = f()
     while kbhit():
         codes += f()

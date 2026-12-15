@@ -8,8 +8,6 @@ from .position import PysPosition
 from .token import TOKENS
 from .utils.decorators import typecheck
 
-from typing import Optional
-
 class PysAnalyzer(Pys):
 
     @typecheck
@@ -17,8 +15,8 @@ class PysAnalyzer(Pys):
         self,
         node: PysNode,
         flags: int = DEFAULT,
-        context_parent: Optional[PysContext] = None,
-        context_parent_entry_position: Optional[PysPosition] = None
+        context_parent: PysContext | None = None,
+        context_parent_entry_position: PysPosition | None = None
     ) -> None:
 
         self.node = node

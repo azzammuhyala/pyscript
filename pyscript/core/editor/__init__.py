@@ -28,4 +28,4 @@ def __getattr__(name: str):
 def __dir__() -> list[str]:
     return sorted(tuple(globals().keys()) + __all__)
 
-del normpath, iter_modules, dirname
+del normpath, dirname, iter_modules

@@ -7,13 +7,13 @@ from .utils.generic import dcontains, dgetitem, dsetitem, ddelitem, dget, dkeys
 from .utils.similarity import get_closest
 
 from types import ModuleType
-from typing import Any, Optional
+from typing import Any
 
 class PysSymbolTable(Pys):
 
     __slots__ = ('parent', 'symbols', 'globals', 'builtins')
 
-    def __init__(self, parent: Optional['PysSymbolTable'] = None) -> None:
+    def __init__(self, parent: 'PysSymbolTable | None' = None) -> None:
         self.parent = parent.parent if isinstance(parent, PysClassSymbolTable) else parent
         self.symbols = {}
         self.globals = set()

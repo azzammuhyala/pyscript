@@ -2,7 +2,7 @@ from pyscript.core.nodes import *
 from pyscript.core.utils.string import indent
 
 from types import MappingProxyType, NoneType
-from typing import Any, Optional, Sequence
+from typing import Any, Sequence
 
 PARENTHESIS_TYPES_MAP = MappingProxyType({
     tuple: '()',
@@ -18,7 +18,7 @@ class DumpNode:
         self,
         annotate_fields: bool = True,
         include_attributes: bool = False,
-        indent: Optional[int] = None,
+        indent: int | None = None,
         show_empty: bool = False
     ) -> None:
 
@@ -416,7 +416,7 @@ def dump(
     *,
     annotate_fields: bool = True,
     include_attributes: bool = False,
-    indent: Optional[int] = None,
+    indent: int | None = None,
     show_empty: bool = False
 ) -> str:
     return DumpNode(

@@ -49,7 +49,7 @@ Next, after downloading and configuring the Python application, you can download
 pip install -U pyscript-programming-language
 ```
 
-[_OPTIONAL_] You can download additional libraries that PyScript requires with this command:
+(_OPTIONAL_) You can download additional libraries that PyScript requires with this command:
 ```sh
 pip install -U pyscript-programming-language[other]
 ```
@@ -104,7 +104,7 @@ Familiar? There it is!
 | 3  | `ctypes`          | **optional**           |
 | 4  | `numpy`           | **optional**           |
 | 5  | `prompt_toolkit`  | **optional**           |
-| 6  | `pygments`        | **optional**           |
+| 6  | `Pygments`        | **optional**           |
 | 7  | `readline`        | **optional**           |
 | 8  | `threading`       | **optional**           |
 | 9  | `tkinter`         | **optional**           |

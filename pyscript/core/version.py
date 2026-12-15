@@ -7,8 +7,8 @@ from re import match as match_regex
 from types import NotImplementedType
 from typing import Any
 
-__version__ = '1.16.0'
-__date__ = '4 December 2026, 16:30 UTC+7'
+__version__ = '1.16.1'
+__date__ = '15 December 2026, 19:30 UTC+7'
 __author__ = ('AzzamMuhyala',)
 
 version = pys_sys.version = f'{__version__} ({__date__})'
@@ -43,8 +43,7 @@ class PysVersionInfo(Pys, tuple):
         else:
             pre_tag_full = pre_num = None
 
-        global version_info
-        version_info = pys_sys.version_info = tuple.__new__(
+        pys_sys.version_info = version_info = tuple.__new__(
             cls,
             (int(major), int(minor), int(micro), pre_tag_full, pre_num)
         )
@@ -117,4 +116,4 @@ class PysVersionInfo(Pys, tuple):
             ')'
         )
 
-PysVersionInfo()
+version_info = PysVersionInfo()
