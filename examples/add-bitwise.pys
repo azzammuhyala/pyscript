@@ -8,3 +8,5 @@ func addInt(a, b) {
 }
 
 print(addInt(1, 1))
+print(addInt(2, 5))
+print(addInt(11, 10))

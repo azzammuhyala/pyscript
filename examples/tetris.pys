@@ -1,5 +1,5 @@
-# My old Tetris project (converted to PyScript language)
-# Only works in PyScript>=1.15.0.dev1
+# This is my old Tetris project (converted to PyScript language)
+# Only works in PyScript>=1.16.0
 
 from __future__ import dict2jsdict
 
@@ -209,11 +209,8 @@ WALL_KICK_OFFSETS = [
 
 for (shape of SHAPES)
     shape.color = (
-        acolor(shape.color),
-        acolor(map(
-            func(channel) => max(channel - SHADOW_LEVEL, 0),
-            shape.color
-        ))
+        acolor(shape.color),                                                       # real color
+        acolor(map(func(channel) => max(channel - SHADOW_LEVEL, 0), shape.color))  # shadow color
     )
 
 class Tetris {
@@ -260,95 +257,66 @@ class Tetris {
         }
     }
 
-    func createGrid(self) {
-        b_range = range
-        b_list = list
-        b_comprehension = comprehension
-        l_lockedPosition = self.lockedPosition
-
-        self.grid = b_list(b_comprehension(
-            b_range(self.height),
-            func(r) => b_list(b_comprehension(
-                b_range(self.width),
-                func(c) => l_lockedPosition[(c, r)]
-            ))
+    func createGrid(self)
+        self.grid = list(map(
+            func(r) => list(map(
+                func(c) => self.lockedPosition[(c, r)],
+                range(self.width)
+            )),
+            range(self.height)
         ))
-    }
 
     func convertShapeFormat(self, shape=none) {
-        if (shape is none)
-            shape = self.currentShape
-
+        shape ??= self.currentShape
         x = shape.x
         y = shape.y
-        rotation = shape.rotation
         array = shape.shape.array
-
-        totalRotation = len(array)
         positions = set()
 
-        b_enumerate = enumerate
-        l_addPosition = positions.add
-
-        for (r, line of b_enumerate(array[rotation % totalRotation], start=-4))
-            for (c, col of b_enumerate(line, start=-2))
+        for (r, line of enumerate(array[shape.rotation % len(array)], start=-4))
+            for (c, col of enumerate(line, start=-2))
                 if (col == 'X')
-                    l_addPosition((x + c, y + r))
+                    positions.add((x + c, y + r))
 
         return positions
     }
 
     func validSpace(self, shape=none) {
-        if (shape is none)
-            shape = self.currentShape
-
-        x = shape.x
-        y = shape.y
-
-        b_min = min
-        b_max = max
-        b_range = range
-        l_getGrid = self.grid.__getitem__
+        shape ??= self.currentShape
 
         acceptedPositions = set(comprehension(
             product(
-                b_range(b_max(x - 4, 0), b_min(x + 5, self.width)),
-                b_range(b_max(y - 4, 0), b_min(y + 5, self.height))
+                range(max(shape.x - 4, 0), min(shape.x + 5, self.width)),
+                range(max(shape.y - 4, 0), min(shape.y + 5, self.height))
             ),
             func(position) => position,
-            func(c, r) => l_getGrid(r)[c] is none
+            func(c, r) => self.grid[r][c] is none
         ))
 
-        return all(comprehension(
-            self.convertShapeFormat(shape),
+        return all(map(
             func(position) => (
                 0 <= position[0] < self.width &&
                 (position -> acceptedPositions || position[1] < 0)
-            )
+            ),
+            self.convertShapeFormat(shape)
         ))
     }
 
-    func checkLost(self) => any(comprehension(self.lockedPosition, func(x, y) => y < 0))
+    func checkLost(self)
+        => any(comprehension(self.lockedPosition, func(x, y) => y < 0))
 
     func clearRows(self) {
-        b_range = range
-        l_lockedPosition = self.lockedPosition
-        l_getGrid = self.grid.__getitem__
-
         clearedRows = list(comprehension(
-            b_range(self.height - 1, -1, -1),
+            range(self.height - 1, -1, -1),
             func(i) => i,
-            func(i) => none !> l_getGrid(i)
+            func(i) => none !> self.grid[i]
         ))
 
-        for (i of clearedRows)
-            for (j of b_range(self.width))
-                del l_lockedPosition[(j, i)]
+        for (position of product(range(self.width), clearedRows))
+            del self.lockedPosition[position]
 
-        if (clearedRows) {
-            pop = dict.pop
-
-            for (key of sorted(l_lockedPosition, key=func(position) => position[1], reverse=true)) {
+        if (clearedRows)
+            for (key of sorted(self.lockedPosition, key=func(position) => position[1], reverse=true)) {
                 x, y = key
 
                 numberClearedBelow = 0
@@ -357,9 +325,8 @@ class Tetris {
                         numberClearedBelow++
 
                 if (numberClearedBelow)
-                    l_lockedPosition[(x, y + numberClearedBelow)] = pop(l_lockedPosition, key)
+                    self.lockedPosition[(x, y + numberClearedBelow)] = dict.pop(self.lockedPosition, key)
             }
-        }
 
         return len(clearedRows)
     }
@@ -373,17 +340,17 @@ class Tetris {
     }
 
     func wallKick(self) {
-        l_currentShape = self.currentShape
+        currentShape = self.currentShape
 
         for (dx, dy of WALL_KICK_OFFSETS) {
-            l_currentShape.x += dx
-            l_currentShape.y += dy
+            currentShape.x += dx
+            currentShape.y += dy
 
             if (self.validSpace())
                 return true
 
-            l_currentShape.x -= dx
-            l_currentShape.y -= dy
+            currentShape.x -= dx
+            currentShape.y -= dy
         }
 
         return false
@@ -441,6 +408,7 @@ class Tetris {
 
         while (self.validSpace())
             self.currentShape.y++
+
         if (!self.validSpace())
             self.currentShape.y--
     }
@@ -449,26 +417,24 @@ class Tetris {
         if (self.isChangeShape)
             return
 
-        l_currentShape = self.currentShape
-
-        totalRotation = len(l_currentShape.shape.array)
-        previousRotation = l_currentShape.rotation
+        currentShape = self.currentShape
+        totalRotation = len(currentShape.shape.array)
+        previousRotation = currentShape.rotation
         trialIncrement = 1
 
         if (previousRotation !> self.rotationOffsets)
-            self.rotationOffsets[previousRotation] = l_currentShape.x
+            self.rotationOffsets[previousRotation] = currentShape.x
 
         while (trialIncrement <= totalRotation) {
-            l_currentShape.rotation = (previousRotation + trialIncrement) % totalRotation
-            l_currentShape.x = self.rotationOffsets[l_currentShape.rotation] ?? self.currentShape.x
+            currentShape.rotation = (previousRotation + trialIncrement) % totalRotation
+            currentShape.x = self.rotationOffsets[currentShape.rotation] ?? currentShape.x
 
             if (self.validSpace())
                 break
-            else {
-                trialIncrement++
-                if (self.wallKick())
-                    break
-            }
+
+            trialIncrement++
+            if (self.wallKick())
+                break
         }
 
         self.updateShadowPosition()
@@ -503,18 +469,16 @@ class Tetris {
         }
         self.hotkey = none
 
-        l_getGrid = self.grid.__getitem__
-        l_currentShapeColor = self.currentShape.shape.color
-
+        currentShapeColor = self.currentShape.shape.color
         for (x, y of (shapePosition := self.convertShapeFormat()))
             if (y >= 0)
-                l_getGrid(y)[x] = l_currentShapeColor
+                self.grid[y][x] = currentShapeColor
 
         self.draw()
 
         if (self.isChangeShape) {
             for (position of shapePosition)
-                self.lockedPosition[position] = l_currentShapeColor
+                self.lockedPosition[position] = currentShapeColor
 
             dict.clear(self.rotationOffsets)
 
@@ -552,24 +516,20 @@ class TerminalTetris(Tetris) {
     }
 
     func draw(self) {
-        range = range
-        width = self.width
-        currentShapeAnsiColor, currentShapeAnsiShadowColor = self.currentShape.shape.color
-        nextShapeAnsiColor, _ = self.nextShape.shape.color
+        _, currentShapeShadowColor = self.currentShape.shape.color
+        nextShapeColor, _ = self.nextShape.shape.color
 
-        s = '</{}\\>\r\n'.format(
-            'TETRIS'.center(width * 2, '=')
-        )
+        s = '</{}\\>\r\n'.format('TETRIS'.center(self.width * 2, '='))
 
         for (r of range(self.height)) {
             s += '<!'
 
-            for (c of range(width)) {
+            for (c of range(self.width)) {
                 pixel = self.grid[r][c]
                 if (pixel is not none)
                     s += pixel[0] + GRID_STRING + '\x1b[0m'
                 elif ((c, r) -> self.shadowPositions)
-                    s += currentShapeAnsiShadowColor + SHADOW_STRING + '\x1b[0m'
+                    s += currentShapeShadowColor + SHADOW_STRING + '\x1b[0m'
                 else
                     s += EMPTY_STRING
             }
@@ -577,25 +537,23 @@ class TerminalTetris(Tetris) {
             s += '!>'
             if (r <= 10)
                 s += '  '
-            if (4 <= r <= 10)
+            if (3 <= r <= 9)
                 s += '  '
 
             if (r == 0)
-                s += 'FPS: \x1b[33m{:.0f}\x1b[0m'.format(fpstimer.get_fps())
-            elif (r == 1)
                 s += 'Score: \x1b[32m{:,}\x1b[0m'.format(self.score)
-            elif (r == 2)
+            elif (r == 1)
                 s += 'Rows Cleared: \x1b[35m{:,}\x1b[0m'.format(self.rowsCleared)
-            elif (r == 3)
+            elif (r == 2)
                 s += 'Next:'
-            elif (r == 4 || r == 10)
+            elif (r == 3 || r == 9)
                 s += '<!==========!>'
-            elif (5 <= r <= 9) {
+            elif (4 <= r <= 8) {
                 s += '<!'
                 offsetX = self.nextShape.x
                 for (c of range(-2 + offsetX, 3 + offsetX)) {
-                    if ((c, r - 9) -> self.nextShapePosition)
-                        s += nextShapeAnsiColor + GRID_STRING + '\x1b[0m'
+                    if ((c, r - 8) -> self.nextShapePosition)
+                        s += nextShapeColor + GRID_STRING + '\x1b[0m'
                     else
                         s += EMPTY_STRING
                 }
@@ -605,10 +563,7 @@ class TerminalTetris(Tetris) {
             s += '\r\n'
         }
 
-        s += '<!{}!>\r\n  {}  '.format(
-            '=' * (width * 2),
-            '\\/' * width
-        )
+        s += '<!{}!>\r\n  {}  '.format('=' * (self.width * 2), '\\/' * self.width)
 
         self.refreshTerminal()
         sys.stdout.write(s)
@@ -631,7 +586,7 @@ class TerminalTetris(Tetris) {
     func gamePauseState(self) {
         self.refreshTerminal(true)
 
-        sys.stdout.write(ahtml("<blue>Game paused.\r\nPRESS [ENTER] TO CONTINUE, [R] TO RESTART, [Q] TO QUIT</blue>"))
+        sys.stdout.write(ahtml("<blue>Game paused.\r\n\n[ENTER] TO CONTINUE\r\n[R] TO RESTART\r\n[Q] TO QUIT</blue>"))
         sys.stdout.flush()
 
         waiting = true
@@ -663,7 +618,7 @@ class TerminalTetris(Tetris) {
         self.refreshTerminal(true)
         self.draw()
 
-        sys.stdout.write(ahtml("\r\n<red>You lose!</red>\r\n<blue>PRESS [ENTER] TO RESTART, [Q] TO QUIT</blue>"))
+        sys.stdout.write(ahtml("\r\n<red>You lose!</red>\r\n\n<blue>[ENTER] TO RESTART\r\n[Q] TO QUIT</blue>"))
         sys.stdout.flush()
 
         waiting = true
@@ -741,6 +696,7 @@ class TerminalTetris(Tetris) {
                     self.gameOverState()
             }
         }
+
         finally {
             sys.stdout.write('\r\n\x1b[?25h')
             sys.stdout.flush()
