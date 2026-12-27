@@ -1,0 +1,79 @@
+CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+PADDING = "="
+
+func encode(data) {
+    result = []
+
+    for (i in range(0, len(data), 3)) {
+        block = data[i:i + 3]
+        total = len(block)
+
+        b0 = block[0]
+        b1 = block[1] if total > 1 else 0
+        b2 = block[2] if total > 2 else 0
+        merge = (b0 << 16) | (b1 << 8) | b2
+
+        chunk = [
+            CHARACTERS[(merge >> 18) & 0x3F],
+            CHARACTERS[(merge >> 12) & 0x3F],
+            CHARACTERS[(merge >> 6) & 0x3F],
+            CHARACTERS[merge & 0x3F]
+        ]
+
+        for (k in range(3 - total))
+            chunk[3 - k] = PADDING
+
+        result.extend(chunk)
+    }
+
+    return ''.join(result)
+}
+
+func decode(data) {
+    values = []
+
+    for (character in data) {
+        if (character in ' \t\r\n')
+            continue
+        elif (character == PADDING)
+            break
+        elif (character not in CHARACTERS)
+            raise ValueError("invalid character for base64: {!r}".format(character))
+        values.append(CHARACTERS.index(character))
+    }
+
+    if (len(values) % 4 == 1)
+        raise ValueError("invalid base64 length")
+
+    result = bytearray()
+
+    for (i in range(0, len(values), 4)) {
+        block = values[i:i + 4]
+        total = len(block)
+
+        while (len(block) < 4)
+            block.append(0)
+
+        merge = (block[0] << 18) | (block[1] << 12) | (block[2] << 6) | block[3]
+        result.extend([
+            (merge >> 16) & 0xFF,
+            (merge >> 8) & 0xFF,
+            merge & 0xFF
+        ][:total - 1])
+    }
+
+    return bytes(result)
+}
+
+if (__name__ == '__main__') {
+    original = "Hello World!"
+
+    encoded = encode(original.encode('utf-8'))
+    decoded = decode(encoded).decode('utf-8')
+
+    assert original == decoded, 'Unmatched to original'
+
+    print("Original:", original)
+    print("Encoded :", encoded)
+    print("Decoded :", decoded)
+}

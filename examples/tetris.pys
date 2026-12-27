@@ -283,7 +283,6 @@ class Tetris {
 
     func validSpace(self, shape=none) {
         shape ??= self.currentShape
-
         acceptedPositions = set(comprehension(
             product(
                 range(max(shape.x - 4, 0), min(shape.x + 5, self.width)),
@@ -294,10 +293,7 @@ class Tetris {
         ))
 
         return all(map(
-            func(position) => (
-                0 <= position[0] < self.width &&
-                (position -> acceptedPositions || position[1] < 0)
-            ),
+            func(position) => 0 <= position[0] < self.width && (position in acceptedPositions || position[1] < 0),
             self.convertShapeFormat(shape)
         ))
     }
@@ -309,7 +305,7 @@ class Tetris {
         clearedRows = list(comprehension(
             range(self.height - 1, -1, -1),
             func(i) => i,
-            func(i) => none !> self.grid[i]
+            func(i) => none not in self.grid[i]
         ))
 
         for (position of product(range(self.width), clearedRows))
@@ -422,7 +418,7 @@ class Tetris {
         previousRotation = currentShape.rotation
         trialIncrement = 1
 
-        if (previousRotation !> self.rotationOffsets)
+        if (previousRotation not in self.rotationOffsets)
             self.rotationOffsets[previousRotation] = currentShape.x
 
         while (trialIncrement <= totalRotation) {
@@ -519,7 +515,7 @@ class TerminalTetris(Tetris) {
         _, currentShapeShadowColor = self.currentShape.shape.color
         nextShapeColor, _ = self.nextShape.shape.color
 
-        s = '</{}\\>\r\n'.format('TETRIS'.center(self.width * 2, '='))
+        s = '</{:{}^{}}\\>\r\n'.format('TETRIS', '=', self.width * 2)
 
         for (r of range(self.height)) {
             s += '<!'
@@ -528,7 +524,7 @@ class TerminalTetris(Tetris) {
                 pixel = self.grid[r][c]
                 if (pixel is not none)
                     s += pixel[0] + GRID_STRING + '\x1b[0m'
-                elif ((c, r) -> self.shadowPositions)
+                elif ((c, r) in self.shadowPositions)
                     s += currentShapeShadowColor + SHADOW_STRING + '\x1b[0m'
                 else
                     s += EMPTY_STRING
@@ -551,12 +547,12 @@ class TerminalTetris(Tetris) {
             elif (4 <= r <= 8) {
                 s += '<!'
                 offsetX = self.nextShape.x
-                for (c of range(-2 + offsetX, 3 + offsetX)) {
-                    if ((c, r - 8) -> self.nextShapePosition)
-                        s += nextShapeColor + GRID_STRING + '\x1b[0m'
-                    else
-                        s += EMPTY_STRING
-                }
+                for (c of range(-2 + offsetX, 3 + offsetX))
+                    s += (
+                        ((c, r - 8) in self.nextShapePosition) ?
+                        nextShapeColor + GRID_STRING + '\x1b[0m' :
+                        EMPTY_STRING
+                    )
                 s += '!>'
             }
 

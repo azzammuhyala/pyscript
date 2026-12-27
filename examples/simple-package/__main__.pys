@@ -1,4 +1,4 @@
 import mypack
 
 name = "John"
-print(mypack.sayHello(name))
+print(mypack.greet(name))

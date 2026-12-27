@@ -1,5 +1,7 @@
 # pygame-sdl-snake.pys
 
+from __future__ import jsdict
+
 import pygame
 import 'pygame._sdl2' as sdl
 import random
@@ -8,7 +10,7 @@ pygame.init()
 
 WIDTH = 25
 HEIGHT = 25
-DELAY = 125
+DELAY = 200
 FPS = 30
 
 SCREEN_WIDTH = 500
@@ -16,30 +18,27 @@ SCREEN_HEIGHT = 500
 
 running = true
 
-clock = pygame.time.Clock()
 window = sdl.Window('Snake Game', (SCREEN_WIDTH, SCREEN_HEIGHT))
 renderer = sdl.Renderer(window)
+clock = pygame.time.Clock()
 
 func newFood() {
-    while (true) {
-        position = (random.randint(0, WIDTH-1), random.randint(0, HEIGHT-1))
-        if (position not in snake)
-            return position
-    }
+    do position = random.randint(0, WIDTH - 1), random.randint(0, HEIGHT - 1) while (position in snake)
+    return position
 }
 
 directions = {
-    'up': (0, -1),
-    'down': (0, 1),
-    'left': (-1, 0),
-    'right': (1, 0)
+    up: (0, -1),
+    down: (0, 1),
+    left: (-1, 0),
+    right: (1, 0)
 }
 
-cellWidth = SCREEN_WIDTH//WIDTH
-cellHeight = SCREEN_HEIGHT//HEIGHT
-snake = [(WIDTH//2, HEIGHT//2)]
+cellWidth = SCREEN_WIDTH // WIDTH
+cellHeight = SCREEN_HEIGHT // HEIGHT
+snake = [(WIDTH // 2, HEIGHT // 2)]
 food = newFood()
-directionStack = [(0, 0)]
+direction = (0, 0)
 accumulator = 0
 
 while (running) {
@@ -51,18 +50,31 @@ while (running) {
             running = false
 
         elif (event.type == pygame.KEYDOWN) {
-            direction = directionStack[0]
-            if (event.key == pygame.K_UP and direction != directions['down'])
-                direction = directions['up']
-            elif (event.key == pygame.K_DOWN and direction != directions['up'])
-                direction = directions['down']
-            elif (event.key == pygame.K_LEFT and direction != directions['right'])
-                direction = directions['left']
-            elif (event.key == pygame.K_RIGHT and direction != directions['left'])
-                direction = directions['right']
-            else
-                continue
-            directionStack.insert(0, direction)
+            switch (event.key) {
+                case pygame.K_UP:
+                case pygame.K_w:
+                    if (direction != directions.down)
+                        direction = directions.up
+                    break
+
+                case pygame.K_DOWN:
+                case pygame.K_s:
+                    if (direction != directions.up)
+                        direction = directions.down
+                    break
+
+                case pygame.K_LEFT:
+                case pygame.K_a:
+                    if (direction != directions.right)
+                        direction = directions.left
+                    break
+
+                case pygame.K_RIGHT:
+                case pygame.K_d:
+                    if (direction != directions.left)
+                        direction = directions.right
+                    break
+            }
         }
 
     }
@@ -73,7 +85,7 @@ while (running) {
         accumulator -= DELAY
 
         x, y = snake[0]
-        dx, dy = directionStack.pop() if len(directionStack) > 1 else directionStack[0]
+        dx, dy = direction
         head = x + dx, y + dy
 
         snake.insert(0, head)
@@ -87,8 +99,8 @@ while (running) {
             running = False
         }
         elif (
-            head[0] < 0 or head[0] >= WIDTH or
-            head[1] < 0 or head[1] >= HEIGHT or
+            not (0 <= head[0] < WIDTH) or
+            not (0 <= head[1] < HEIGHT) or
             len(snake) != len(set(snake))
         ) {
             print("You Lose!")
@@ -102,15 +114,13 @@ while (running) {
     renderer.draw_color = '#00ff00'
     for (x, y of snake)
         renderer.fill_rect((
-            x * cellWidth,
-            y * cellHeight,
+            x * cellWidth, y * cellHeight,
             cellWidth, cellHeight
         ))
 
     renderer.draw_color = '#ff0000'
     renderer.fill_rect((
-        food[0] * cellWidth,
-        food[1] * cellHeight,
+        food[0] * cellWidth, food[1] * cellHeight,
         cellWidth, cellHeight
     ))
 

@@ -1,0 +1,16 @@
+func valid_card_numbers(numbers) {
+    digits = tuple(comprehension(numbers, int, str.isdigit))
+    return sum(comprehension(enumerate(reversed(digits)), func(i, d) {
+        if (i % 2 == 1) {
+            d *= 2
+            if (d > 9) d -= 9
+        }
+        return d
+    })) % 10 == 0
+}
+
+card_numbers = '4120 3788 7167 3395'
+result = valid_card_numbers(card_numbers)
+
+print('Number:', card_numbers)
+print('Valid :', result ? 'Yes' : 'No')

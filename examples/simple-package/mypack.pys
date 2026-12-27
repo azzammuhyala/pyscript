@@ -1,3 +1,5 @@
-func sayHello(name) {
+func greet(name) {
     return "Hello, {}! How are you today?".format(name)
 }
+
+__all__ = ('greet',)
