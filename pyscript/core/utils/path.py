@@ -14,7 +14,7 @@ def abspath(path: str) -> str:
     except:
         return path
 
-def fspath(path) -> str:
+def fspath(path: str) -> str:
     try:
         return normstr(os.fspath(path))
     except:
@@ -26,6 +26,6 @@ def base(path: str) -> str:
 def extension(path: str) -> str:
     return os.path.splitext(path)[1]
 
-def normpath(*paths, absolute: bool = True) -> str:
+def normpath(*paths: str, absolute: bool = True) -> str:
     path = os.path.normpath(os.path.sep.join(map(fspath, paths)))
     return abspath(path) if absolute else path

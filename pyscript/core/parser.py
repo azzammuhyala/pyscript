@@ -9,7 +9,7 @@ from .position import PysPosition
 from .pystypes import jsdict
 from .results import PysParserResult
 from .token import TOKENS, PysToken
-from .utils.debug import custom_print
+from .utils.debug import pys_print
 from .utils.decorators import typecheck
 from .utils.generic import setimuattr, dfrozen
 from .utils.string import indent
@@ -78,7 +78,7 @@ class PysParser(Pys):
 
     def warning(self, message: str) -> None:
         if not (self.flags & NO_WARNING):
-            custom_print(message, file=sys.stderr)
+            pys_print(message, file=sys.stderr)
 
     def new_error(self, message: str, position: PysPosition | None = None) -> PysTraceback:
         return PysTraceback(
@@ -1638,7 +1638,7 @@ class PysParser(Pys):
             self.advance()
             self.skip(result)
 
-        declaration = result.try_register(self.assignment_statement(self.primary))
+        declaration = result.try_register(self.assignment_statement(self.comparison))
         if result.error:
             return result
 

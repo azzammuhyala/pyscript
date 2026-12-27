@@ -1,5 +1,6 @@
 from .bases import Pys
 from .buffer import PysFileBuffer
+from .cache import pys_sys
 from .checks import is_constant_keyword, is_left_bracket, is_bracket, is_public_attribute
 from .constants import KEYWORDS, CONSTANT_KEYWORDS, LEXER_HIGHLIGHT
 from .lexer import PysLexer
@@ -7,6 +8,7 @@ from .mapping import HIGHLIGHT_MAP, ESCAPE_LATEX_MAP, BRACKETS_MAP
 from .position import PysPosition
 from .pysbuiltins import pys_builtins
 from .token import TOKENS
+from .typedefs import ForBuffer
 from .utils.ansi import acolor
 from .utils.decorators import typecheck
 from .utils.generic import dfrozen
@@ -17,33 +19,32 @@ from re import compile as compile_regex, escape as regex_escape
 from typing import Callable, Iterator
 
 BUILTIN_TYPES = frozenset(
-    name
-    for name, object in pys_builtins.__dict__.items()
+    name for name, object in pys_builtins.__dict__.items()
     if is_public_attribute(name) and isinstance(object, type)
 )
 
 BUILTIN_FUNCTIONS = frozenset(
-    name 
-    for name, object in pys_builtins.__dict__.items()
+    name for name, object in pys_builtins.__dict__.items()
     if is_public_attribute(name) and callable(object) and not isinstance(object, type)
 )
 
-def _sortlendescent(iterable):
-    return sorted(iterable, key=lambda item: -len(item))
+def _sortbylen(iterable):
+    return sorted(set(iterable), key=len, reverse=True)
 
 try:
-    from pygments.lexer import RegexLexer, include, bygroups
+    from pygments.lexer import bygroups, RegexLexer, include
     from pygments.style import Style
     from pygments.token import (
-        _TokenType, Comment, Error, Escape, Generic, Keyword, Name, Number, Operator, Punctuation, String, Whitespace
+        STANDARD_TYPES, Comment, Error, Generic, Keyword, Name, Number, Operator, Punctuation, String, Whitespace,
+        _TokenType
     )
     from pygments.unistring import xid_start, xid_continue
 
     _brackets_tokens = dfrozen({index: getattr(Punctuation, f'Brackets{index}') for index in range(3)})
     _set_constant_keywords = frozenset(CONSTANT_KEYWORDS)
-    _keywords = '|'.join(_sortlendescent(KEYWORDS))
+    _keywords = '|'.join(_sortbylen(KEYWORDS))
     _unicode_name = f'[{xid_start}][{xid_continue}]*'
-    _newlines = r'\r\n|\r|\n'
+    _newlines = r'\r\n|[\r\n]'
     _integer = r'[0-9](?:_?[0-9])*'
     _scientific = f'(?:[eE][+-]?{_integer})'
     _imaginary = r'[jJiI]?'
@@ -64,62 +65,26 @@ try:
         styles = {
             Keyword: HIGHLIGHT_MAP['keyword'],
             Keyword.Constant: HIGHLIGHT_MAP['keyword-constant'],
-            Keyword.Codetag: HIGHLIGHT_MAP['keyword-other'],
             Name: HIGHLIGHT_MAP['identifier'],
-            Name.Variable: HIGHLIGHT_MAP['identifier'],
             Name.Constant: HIGHLIGHT_MAP['identifier-constant'],
             Name.Function: HIGHLIGHT_MAP['identifier-function'],
             Name.Class: HIGHLIGHT_MAP['identifier-type'],
-            Name.Function.Builtin: HIGHLIGHT_MAP['identifier-function'],
-            Name.Class.Builtin: HIGHLIGHT_MAP['identifier-type'],
             Number: HIGHLIGHT_MAP['number'],
             Number.Affix: HIGHLIGHT_MAP['keyword-other'],
-            Number.Bin: HIGHLIGHT_MAP['number'],
-            Number.Binary: HIGHLIGHT_MAP['number'],
-            Number.Oct: HIGHLIGHT_MAP['number'],
-            Number.Octal: HIGHLIGHT_MAP['number'],
-            Number.Hex: HIGHLIGHT_MAP['number'],
-            Number.Hexa: HIGHLIGHT_MAP['number'],
-            Number.HexaDecimal: HIGHLIGHT_MAP['number'],
-            Number.Float: HIGHLIGHT_MAP['number'],
-            Number.Integer: HIGHLIGHT_MAP['number'],
             String: HIGHLIGHT_MAP['string'],
             String.Affix: HIGHLIGHT_MAP['keyword-other'],
-            String.Delimiter: HIGHLIGHT_MAP['string'],
             String.Escape: HIGHLIGHT_MAP['escape'],
-            String.Escape.Octal: HIGHLIGHT_MAP['escape'],
-            String.Escape.Oct: HIGHLIGHT_MAP['escape'],
-            String.Escape.Hex: HIGHLIGHT_MAP['escape'],
-            String.Escape.Hexa: HIGHLIGHT_MAP['escape'],
-            String.Escape.HexaDecimal: HIGHLIGHT_MAP['escape'],
-            String.Escape.Uni: HIGHLIGHT_MAP['escape'],
-            String.Escape.Unicode: HIGHLIGHT_MAP['escape'],
-            String.Escape.UniName: HIGHLIGHT_MAP['escape'],
-            String.Escape.UnicodeName: HIGHLIGHT_MAP['escape'],
-            String.Escape.Invalid: HIGHLIGHT_MAP['invalid'],
             String.Escape.Error: HIGHLIGHT_MAP['invalid'],
-            Escape: HIGHLIGHT_MAP['escape'],
-            Escape.Octal: HIGHLIGHT_MAP['escape'],
-            Escape.Oct: HIGHLIGHT_MAP['escape'],
-            Escape.Hex: HIGHLIGHT_MAP['escape'],
-            Escape.Hexa: HIGHLIGHT_MAP['escape'],
-            Escape.HexaDecimal: HIGHLIGHT_MAP['escape'],
-            Escape.Uni: HIGHLIGHT_MAP['escape'],
-            Escape.Unicode: HIGHLIGHT_MAP['escape'],
-            Escape.UniName: HIGHLIGHT_MAP['escape'],
-            Escape.UnicodeName: HIGHLIGHT_MAP['escape'],
-            Escape.Invalid: HIGHLIGHT_MAP['invalid'],
-            Escape.Error: HIGHLIGHT_MAP['invalid'],
             Operator: HIGHLIGHT_MAP['default'],
             Punctuation: HIGHLIGHT_MAP['default'],
-            Whitespace: HIGHLIGHT_MAP['default'],
-            Comment: HIGHLIGHT_MAP['comment'],
-            Comment.Single: HIGHLIGHT_MAP['comment'],
-            Error: HIGHLIGHT_MAP['invalid'],
-            Generic.Prompt: HIGHLIGHT_MAP['keyword-other'],
             Punctuation.Brackets0: HIGHLIGHT_MAP['brackets-0'],
             Punctuation.Brackets1: HIGHLIGHT_MAP['brackets-1'],
-            Punctuation.Brackets2: HIGHLIGHT_MAP['brackets-2']
+            Punctuation.Brackets2: HIGHLIGHT_MAP['brackets-2'],
+            Comment: HIGHLIGHT_MAP['comment'],
+            Comment.Special: HIGHLIGHT_MAP['keyword-other'],
+            Whitespace: HIGHLIGHT_MAP['default'],
+            Error: HIGHLIGHT_MAP['invalid'],
+            Generic.Prompt: HIGHLIGHT_MAP['keyword-other'],
         }
 
     class PygmentsPyScriptLexer(Pys, RegexLexer):
@@ -134,47 +99,46 @@ try:
         filenames = ['*.pys']
 
         tokens = {
-
             'root': [
                 # Strings
                 (
-                    _raw_string_prefixes + r"(''')", 
-                    bygroups(String.Affix, String.Delimiter), 
+                    _raw_string_prefixes + r"(''')",
+                    bygroups(String.Affix, String.Double),
                     'raw-string-apostrophe-triple'
                 ),
                 (
-                    _raw_string_prefixes + r'(""")', 
-                    bygroups(String.Affix, String.Delimiter), 
+                    _raw_string_prefixes + r'(""")',
+                    bygroups(String.Affix, String.Double),
                     'raw-string-quotation-triple'
                 ),
                 (
-                    _string_or_bytes_prefixes + r"(''')", 
-                    bygroups(String.Affix, String.Delimiter), 
+                    _string_or_bytes_prefixes + r"(''')",
+                    bygroups(String.Affix, String.Double),
                     'string-apostrophe-triple'
                 ),
                 (
-                    _string_or_bytes_prefixes + r'(""")', 
-                    bygroups(String.Affix, String.Delimiter), 
+                    _string_or_bytes_prefixes + r'(""")',
+                    bygroups(String.Affix, String.Double),
                     'string-quotation-triple'
                 ),
                 (
-                    _raw_string_prefixes + r"(')", 
-                    bygroups(String.Affix, String.Delimiter), 
+                    _raw_string_prefixes + r"(')",
+                    bygroups(String.Affix, String.Single),
                     'raw-string-apostrophe-single'
                 ),
                 (
-                    _raw_string_prefixes + r'(")', 
-                    bygroups(String.Affix, String.Delimiter), 
+                    _raw_string_prefixes + r'(")',
+                    bygroups(String.Affix, String.Single),
                     'raw-string-quotation-single'
                 ),
                 (
-                    _string_or_bytes_prefixes + r"(')", 
-                    bygroups(String.Affix, String.Delimiter), 
+                    _string_or_bytes_prefixes + r"(')",
+                    bygroups(String.Affix, String.Single),
                     'string-apostrophe-single'
                 ),
                 (
-                    _string_or_bytes_prefixes + r'(")', 
-                    bygroups(String.Affix, String.Delimiter), 
+                    _string_or_bytes_prefixes + r'(")',
+                    bygroups(String.Affix, String.Single),
                     'string-quotation-single'
                 ),
 
@@ -214,23 +178,23 @@ try:
                 (rf'\b(function|func)\b{_follow_identifier}', bygroups(Keyword.Constant, Whitespace, Name.Function)),
 
                 # Keywords
-                (rf'\b({"|".join(_sortlendescent(frozenset(KEYWORDS) ^ _set_constant_keywords))})\b', Keyword),
-                (rf'\b({"|".join(_sortlendescent(_set_constant_keywords))})\b', Keyword.Constant),
+                (rf'\b({"|".join(_sortbylen(frozenset(KEYWORDS) ^ _set_constant_keywords))})\b', Keyword),
+                (rf'\b({"|".join(_sortbylen(_set_constant_keywords))})\b', Keyword.Constant),
 
                 # Built-in types and exceptions
-                (rf'{_dollar}\b(?:{"|".join(_sortlendescent(BUILTIN_TYPES))})\b', Name.Class.Builtin),
+                (rf'{_dollar}\b(?:{"|".join(_sortbylen(BUILTIN_TYPES))})\b', Name.Class.Builtin),
 
                 # Built-in functions
-                (rf'{_dollar}\b(?:{"|".join(_sortlendescent(BUILTIN_FUNCTIONS))})\b', Name.Function.Builtin),
+                (rf'{_dollar}\b(?:{"|".join(_sortbylen(BUILTIN_FUNCTIONS))})\b', Name.Function.Builtin),
 
                 # Function calls
-                (rf'{_dollar}\b{_unicode_name}\b(?=\s*\()', Name.Function),
+                (rf'{_dollar}\b{_unicode_name}\b(?=[^\S\r\n]*\()', Name.Function),
 
                 # Constants
                 (rf'{_dollar}\b(?:[A-Z_]*[A-Z][A-Z0-9_]*)\b', Name.Constant),
 
                 # Variables
-                (rf'{_dollar}\b{_unicode_name}\b', Name.Variable),
+                (rf'{_dollar}\b{_unicode_name}\b', Name),
 
                 # Punctuation and operators
                 (rf'[\(\),;\[\]{{}}]|\\(?:{_newlines})', Punctuation),
@@ -249,7 +213,10 @@ try:
             ],
 
             'code-tags': [
-                (r'\b(FIXME|HACK|NOTE|TODO|BUG|XXX)\b', Keyword.Codetag)
+                (
+                    r'\b(DEPRECATED|OPTIMIZE|QUESTION|WARNING|REVIEW|SAFETY|FIXME|HACK|TODO|NOTE|IDEA|BUG|XXX)\b',
+                    Comment.Special
+                )
             ],
 
             'string-escapes': [
@@ -258,7 +225,7 @@ try:
                 (r'\\x[0-9A-Fa-f]{2}', String.Escape.Hex),
                 (r'\\u[0-9A-Fa-f]{4}', String.Escape.Uni),
                 (r'\\U[0-9A-Fa-f]{8}', String.Escape.Uni),
-                (r'\\N\{[^}]+\}', String.Escape.UniName),
+                (r'\\N\{[^}]+\}', String.Escape.Uni),
                 (r'\\.', String.Escape.Error)
             ],
 
@@ -267,54 +234,50 @@ try:
             ],
 
             'raw-string-apostrophe-triple': [
-                (r"'''", String.Delimiter, '#pop'),
+                (r"'''", String.Double, '#pop'),
                 include('raw-string-escapes'),
                 (rf'{_newlines}|.', String)
             ],
 
             'raw-string-quotation-triple': [
-                (r'"""', String.Delimiter, '#pop'),
+                (r'"""', String.Double, '#pop'),
                 include('raw-string-escapes'),
                 (rf'{_newlines}|.', String)
             ],
 
             'string-apostrophe-triple': [
-                (r"'''", String.Delimiter, '#pop'),
+                (r"'''", String.Double, '#pop'),
                 include('string-escapes'),
-                include('code-tags'),
                 (rf'{_newlines}|.', String)
             ],
 
             'string-quotation-triple': [
-                (r'"""', String.Delimiter, '#pop'),
+                (r'"""', String.Double, '#pop'),
                 include('string-escapes'),
-                include('code-tags'),
                 (rf'{_newlines}|.', String)
             ],
 
             'raw-string-apostrophe-single': [
-                (r"'", String.Delimiter, '#pop'),
+                (r"'", String.Single, '#pop'),
                 include('raw-string-escapes'),
                 (r'.', String)
             ],
 
             'raw-string-quotation-single': [
-                (r'"', String.Delimiter, '#pop'),
+                (r'"', String.Single, '#pop'),
                 include('raw-string-escapes'),
                 (r'.', String)
             ],
 
             'string-apostrophe-single': [
-                (r"'", String.Delimiter, '#pop'),
+                (r"'", String.Single, '#pop'),
                 include('string-escapes'),
-                include('code-tags'),
                 (r'.', String)
             ],
 
             'string-quotation-single': [
-                (r'"', String.Delimiter, '#pop'),
+                (r'"', String.Single, '#pop'),
                 include('string-escapes'),
-                include('code-tags'),
                 (r'.', String)
             ],
 
@@ -323,7 +286,6 @@ try:
                 include('code-tags'),
                 (r'.', Comment.Single)
             ]
-
         }
 
         def get_tokens_unprocessed(self, *args, **kwargs) -> Iterator[tuple[int, _TokenType, str]]:
@@ -354,6 +316,9 @@ try:
             # Shell prompts
             (r'\A/(clear|clean|exit)\Z', Generic.Prompt)
         ] + tokens['root']
+
+    for index, token in _brackets_tokens.items():
+        STANDARD_TYPES[token] = f'bp{index}'
 
     del (
         _set_constant_keywords, _keywords, _unicode_name, _newlines, _integer, _scientific, _imaginary, _dollar,
@@ -415,7 +380,7 @@ class PysHighlightFormatter(Pys):
         self._last_type = type
         return result
 
-_latex_escape = compile_regex('|'.join(map(regex_escape, _sortlendescent(ESCAPE_LATEX_MAP.keys())))).sub
+_latex_escape = compile_regex('|'.join(map(regex_escape, _sortbylen(ESCAPE_LATEX_MAP.keys())))).sub
 
 def _to_rgb(type):
     color = HIGHLIGHT_MAP.get(type, HIGHLIGHT_MAP['default'])
@@ -425,35 +390,36 @@ def _latex_group(match):
     return ESCAPE_LATEX_MAP[match.group()]
 
 HLFMT_HTML = PysHighlightFormatter(
-    lambda position, content: normstr(html_escape(content)).replace('\n', '<br>'),
+    lambda position, content: normstr(html_escape(content)).expandtabs(pys_sys._indent).replace('\n', '<br>'),
     lambda position, type: f'<span style="color:{HIGHLIGHT_MAP.get(type, HIGHLIGHT_MAP["default"])}">',
     lambda position, type: '</span>',
 )
 
 HLFMT_ANSI = PysHighlightFormatter(
-    lambda position, content: normstr(content),
+    lambda position, content: normstr(content).expandtabs(pys_sys._indent),
     lambda position, type: acolor(_to_rgb(type)),
     lambda position, type: '\x1b[0m',
 )
 
 HLFMT_BBCODE = PysHighlightFormatter(
-    lambda position, content: normstr(content),
+    lambda position, content: normstr(content).expandtabs(pys_sys._indent),
     lambda position, type: f'[color={HIGHLIGHT_MAP.get(type, HIGHLIGHT_MAP["default"])}]',
     lambda position, type: '[/color]',
 )
 
 # \usepackage{xcolor}
 HLFMT_LATEX = PysHighlightFormatter(
-    lambda position, content: normstr(_latex_escape(_latex_group, content)).replace('\n', r'\\'),
+    lambda position, content: normstr(_latex_escape(_latex_group, content)).replace('\t', '~' * pys_sys._indent) \
+                                                                           .replace('\n', r'\\'),
     lambda position, type: '\\textcolor[RGB]{' + ','.join(map(str, _to_rgb(type))) + '}{',
     lambda position, type: '}',
 )
 
-del _sortlendescent
+del _sortbylen
 
 @typecheck
 def pys_highlight(
-    source,
+    source: ForBuffer,
     formatter: Callable[[str, PysPosition, str], str] | None = None,
     max_bracket_level: int = 3
 ) -> str:
@@ -482,11 +448,7 @@ def pys_highlight(
     if formatter is None:
         formatter = HLFMT_HTML
 
-    lexer = PysLexer(
-        file=file,
-        parser_flags=LEXER_HIGHLIGHT
-    )
-
+    lexer = PysLexer(file=file, parser_flags=LEXER_HIGHLIGHT)
     tokens, _ = lexer.make_tokens()
     text = file.text
 
@@ -507,16 +469,16 @@ def pys_highlight(
 
     for i, token in enumerate(tokens):
         ttype = token.type
-        tvalue = token.value
         tposition = token.position
 
         if ttype == T_NULL:
             type_format = 'end'
 
         elif ttype == T_KEYWORD:
-            type_format = 'keyword-constant' if is_constant_keyword(tvalue) else 'keyword'
+            type_format = 'keyword-constant' if is_constant_keyword(token.value) else 'keyword'
 
         elif ttype == T_IDENTIFIER:
+            tvalue = token.value
             if tvalue in BUILTIN_TYPES:
                 type_format = 'identifier-type'
             elif tvalue in BUILTIN_FUNCTIONS:
@@ -532,10 +494,11 @@ def pys_highlight(
                     type_format = 'identifier-function'
                 else:
                     j = i + 1
-                    if (j < len(tokens) and tokens[j].type == T_LEFT_PARENTHESIS):
-                        type_format = 'identifier-function'
-                    else:
-                        type_format = 'identifier-constant' if tvalue.isupper() else 'identifier'
+                    type_format = (
+                        'identifier-function'
+                        if j < len(tokens) and tokens[j].type == T_LEFT_PARENTHESIS else
+                        ('identifier-constant' if tvalue.isupper() else 'identifier')
+                    )
 
         elif ttype == T_NUMBER:
             type_format = 'number'

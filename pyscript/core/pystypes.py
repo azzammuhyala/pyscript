@@ -5,7 +5,7 @@ from .nodes import PysNode
 from .position import PysPosition
 from .results import PysRunTimeResult
 from .symtab import PysSymbolTable
-from .utils.debug import custom_print
+from .utils.debug import pys_print
 from .utils.decorators import immutable
 from .utils.generic import setimuattr, dinit, drepr, dor, dror, dior, dsetitem, ddelitem, ditems
 from .utils.similarity import get_closest
@@ -314,7 +314,7 @@ class PysPrinter(PysObject):
 
     def __call__(self) -> None:
         if self.text is not None:
-            custom_print(self.text)
+            pys_print(self.text)
 
 class PysHelper(PysPrinter):
 
@@ -334,7 +334,7 @@ class PysHelper(PysPrinter):
 
     def __call__(self, *args, **kwargs) -> None:
         if not (args or kwargs):
-            custom_print(
+            pys_print(
                 "Welcome to the PyScript programming language! "
                 "This is the help utility directly to the Python's help.\n\n"
                 "To get help on a specific object, type 'help(object)'.\n"

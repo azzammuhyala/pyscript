@@ -1,12 +1,12 @@
 from collections.abc import Iterable
-from functools import reduce
+from functools import reduce, lru_cache
 from html.parser import HTMLParser
 from operator import or_
 
-from .generic import dfrozen, get_sequence
+from .generic import get_sequence, dfrozen
 
 DEFAULT = 0
-BACKGROUND = 1 << 0
+REVERSE = BACKGROUND = 1 << 0
 BOLD = 1 << 1
 FAINT = 1 << 2
 ITALIC = 1 << 3
@@ -15,6 +15,20 @@ BLINK = 1 << 5
 RAPIDBLINK = 1 << 6
 STRIKETHROUGH = 1 << 7
 DOUBLEUNDERLINE = 1 << 8
+
+FLAG_NAMES_MAP = dfrozen({
+    'DEFAULT': DEFAULT,
+    'REVERSE': REVERSE,
+    'BACKGROUND': BACKGROUND,
+    'BOLD': BOLD,
+    'FAINT': FAINT,
+    'ITALIC': ITALIC,
+    'UNDERLINE': UNDERLINE,
+    'BLINK': BLINK,
+    'RAPIDBLINK': RAPIDBLINK,
+    'STRIKETHROUGH': STRIKETHROUGH,
+    'DOUBLEUNDERLINE': DOUBLEUNDERLINE
+})
 
 ANSI_NAMES_MAP = dfrozen({
     'reset': 0,
@@ -37,19 +51,6 @@ ANSI_NAMES_MAP = dfrozen({
     'bright-white': 97
 })
 
-FLAG_NAMES_MAP = dfrozen({
-    'DEFAULT': DEFAULT,
-    'BACKGROUND': BACKGROUND,
-    'BOLD': BOLD,
-    'FAINT': FAINT,
-    'ITALIC': ITALIC,
-    'UNDERLINE': UNDERLINE,
-    'BLINK': BLINK,
-    'RAPIDBLINK': RAPIDBLINK,
-    'STRIKETHROUGH': STRIKETHROUGH,
-    'DOUBLEUNDERLINE': DOUBLEUNDERLINE
-})
-
 STYLE_CODES_MAP = dfrozen({
     BOLD: '1',
     FAINT: '2',
@@ -61,46 +62,70 @@ STYLE_CODES_MAP = dfrozen({
     DOUBLEUNDERLINE: '21'
 })
 
-def acolor(*args, style: int = DEFAULT) -> str:
-    if not args:
-        arg = None
-    elif len(args) == 1:
-        arg = args[0]
-    else:
-        arg = args
+@lru_cache(maxsize=1024)
+def acolor(*args, style: int | str = DEFAULT) -> str:
+    match len(args):
+        case 0:
+            arg = None
+        case 1:
+            arg, = args
+        case 2:
+            if style != DEFAULT:
+                raise TypeError("acolor() got multiple values for argument 'style'")
+            arg, style = args
+        case _:
+            arg = args
 
-    styles = [code for flag, code in STYLE_CODES_MAP.items() if style & flag]
-    style_string = f'\x1b[{";".join(styles)}m' if styles else ''
+    if isinstance(style, str):
+        style = reduce(or_, (
+            FLAG_NAMES_MAP[style.upper()]
+            for style in style.replace(',', ' ').replace('|', ' ').split()
+        ))
+
+    styles = ';'.join((code for flag, code in STYLE_CODES_MAP.items() if style & flag))
     if arg is None:
-        return style_string
+        return f'\x1b[{styles}m' if styles else ''
 
-    offset = 10 if style & BACKGROUND else 0
+    offset = 10 if style & REVERSE else 0
 
     if isinstance(arg, str):
-        color = arg.strip().lower().replace(' ', '-').replace('_', '-')
-        if color in ANSI_NAMES_MAP:
-            return f'{style_string}\x1b[{ANSI_NAMES_MAP[color] + offset}m'
-        arg = arg.replace(',', ' ').split()
+        arg = arg.strip().lower()
+        if arg.startswith('#'):
+            arg = arg.removeprefix('#')
+            length = len(arg)
+            if length == 3:
+                arg = [int(channel * 2, 16) for channel in arg]
+            elif length == 6:
+                arg = [int(arg[i:i+2], 16) for i in range(0, 6, 2)]
+        else:
+            color = arg.replace(' ', '-').replace('_', '-')
+            if color in ANSI_NAMES_MAP:
+                if styles: styles += ';'
+                return f'\x1b[{styles}{ANSI_NAMES_MAP[color] + offset}m'
+            arg = arg.replace(',', ' ').split()
 
     if isinstance(arg, Iterable):
         color = tuple(map(int, arg))
         if len(color) == 3 and all(0 <= c <= 255 for c in color):
-            return f'{style_string}\x1b[{38 + offset};2;{";".join(map(str, color))}m'
+            styles = f'\x1b[{styles}m' if styles else ''
+            return f'{styles}\x1b[{38 + offset};2;{";".join(map(str, color))}m'
 
     raise TypeError("acolor(): the argument is invalid for ansi color")
 
 SPECIAL_TAGS = dfrozen({
-    name: acolor(name) for name in ANSI_NAMES_MAP.keys()
-} | {
     'b': acolor(style=BOLD),
     'i': acolor(style=ITALIC),
     'u': acolor(style=UNDERLINE),
     's': acolor(style=STRIKETHROUGH),
-    'mark': acolor('yellow', style=BACKGROUND),
-    'blink': acolor(style=BLINK)
+    'em': acolor(style=ITALIC),
+    'mark': acolor('yellow', REVERSE),
+    'blink': acolor(style=BLINK),
+    'strong': acolor(style=BOLD),
+    'del': acolor(style=STRIKETHROUGH),
+    'ins': acolor(style=UNDERLINE)
 })
 
-class AnsiParser(HTMLParser):
+class AnsiHTMLParser(HTMLParser):
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
@@ -111,35 +136,42 @@ class AnsiParser(HTMLParser):
         return get_sequence(self.stack, -1, ('', '\x1b[0m'))[1]
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag == 'ansi':
-            attrs = dict(attrs)
-            color = acolor(
-                attrs.get('color'),
-                style=reduce(or_, (
-                    FLAG_NAMES_MAP[style.upper()]
-                    for style in
-                    attrs.get('style', 'DEFAULT').replace(',', ' ').split()
-                ))
-            )
+        attrs = dict(attrs)
+
+        if tag in ANSI_NAMES_MAP:
+            color = acolor(tag, attrs.get('style', DEFAULT))
         elif tag in SPECIAL_TAGS:
             color = SPECIAL_TAGS[tag]
+        elif tag == 'ansi':
+            color = acolor(attrs.get('color'), attrs.get('style', DEFAULT))
+        elif tag == 'a':
+            color = None
+            self.result += f'\x1b]8;;{attrs.get("href")}\x1b\\'
+        elif tag == 'p':
+            color = None
+        elif tag == 'br':
+            self.result += '\n'
+            return
         else:
             raise ValueError(f"unknown start-tag: {tag}")
 
-        if self._get_last_stack() != color:
+        if tag not in 'ap' and self._get_last_stack() != color:
             self.result += color
+
         self.stack.append((tag, color))
 
     def handle_endtag(self, tag: str) -> None:
-        if not (tag == 'ansi' or tag in SPECIAL_TAGS):
+        if not (tag in ANSI_NAMES_MAP or tag in SPECIAL_TAGS or tag in ('ansi', 'a', 'p')):
             raise ValueError(f"unknown end-tag: {tag}")
-        if not self.stack or tag != self.stack[-1][0]:
+        elif not self.stack or tag != self.stack[-1][0]:
             raise SyntaxError("unmatch end-tag")
 
         _, color = self.stack.pop()
         last = self._get_last_stack()
 
-        if color and color != last:
+        if tag == 'a':
+            self.result += '\x1b]8;;\x1b\\'
+        elif tag != 'p' and color and color != last:
             self.result += '\x1b[0m'
             if self.stack:
                 self.result += last
@@ -153,14 +185,14 @@ class AnsiParser(HTMLParser):
         return self.result
 
 def ahtml(string: str) -> str:
-    parser = AnsiParser()
+    parser = AnsiHTMLParser()
     parser.feed(string)
     parser.close()
     return parser.get_output()
 
 __all__ = (
-    'ANSI_NAMES_MAP',
     'DEFAULT',
+    'REVERSE',
     'BACKGROUND',
     'BOLD',
     'FAINT',
@@ -170,7 +202,7 @@ __all__ = (
     'RAPIDBLINK',
     'STRIKETHROUGH',
     'DOUBLEUNDERLINE',
+    'AnsiHTMLParser',
     'acolor',
-    'AnsiParser',
     'ahtml'
 )

@@ -3,15 +3,15 @@ ast = require('ast')
 pprint = pyimport('pprint')
 pyast = pyimport('ast')
 
-indent = 2
+indent = none
 
 sys.displayhook = func(value) {
     if (value is none)
         return
     elif (value instanceof pyast.AST)
-        print(pyast.dump(value, indent=indent))
+        print(pyast.dump(value, indent=indent ?? sys._indent))
     elif (value instanceof ast.Node)
-        print(ast.dump(value, indent=indent))
+        print(ast.dump(value, indent=indent ?? sys._indent))
     else
-        pprint.pprint(value, indent=indent)
+        pprint.pprint(value, indent=indent ?? sys._indent)
 }

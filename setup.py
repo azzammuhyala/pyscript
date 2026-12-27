@@ -1,5 +1,5 @@
-# WARNING: This file is deprecated and has been replaced by pyproject.toml.
-# Please use pyproject.toml for package configuration instead.
+# WARNING: This file is deprecated and has been replaced by `pyproject.toml`.
+# Please use `pyproject.toml` for package configuration instead.
 
 from setuptools import find_packages, setup  # type: ignore
 
@@ -8,7 +8,7 @@ with open('README.md', 'r', encoding='utf-8') as file:
 
 setup(
     name='pyscript-programming-language',
-    version='1.16.1',
+    version='1.17.0.dev1',
     description='PyScript Programming Language',
     long_description=long_description,
     long_description_content_type='text/markdown',

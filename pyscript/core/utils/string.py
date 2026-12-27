@@ -1,3 +1,5 @@
+from ..typedefs import CanNormToStr
+
 from collections.abc import Iterable
 from io import IOBase, TextIOWrapper
 from json import detect_encoding
@@ -7,7 +9,7 @@ from typing import Sequence
 
 sub_newline = compile_regex(r'\r\n|[\r\v]').sub
 
-def normstr(obj) -> str:
+def normstr(obj: CanNormToStr) -> str:
     if isinstance(obj, str):
         return sub_newline('\n', obj)
 
@@ -48,6 +50,6 @@ def join(sequence: Sequence[str], conjunction: str = 'and') -> str:
     *others, end = sequence
     return f'{", ".join(others)}, {conjunction} {end}'
 
-def indent(string: str, length: int, indent: str = ' ') -> str:
+def indent(string: CanNormToStr, length: int, indent: str = ' ') -> str:
     prefix = indent * length
     return prefix + normstr(string).replace('\n', '\n' + prefix)

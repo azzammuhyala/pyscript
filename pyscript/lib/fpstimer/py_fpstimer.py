@@ -2,8 +2,8 @@ from time import monotonic, sleep
 from pyscript.core.utils.decorators import immutable, uninheritable, singleton
 
 @singleton
-@immutable
 @uninheritable
+@immutable
 class FPSTimer:
 
     __slots__ = ()

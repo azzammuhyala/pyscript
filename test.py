@@ -1,15 +1,16 @@
+import contextlib
 import pyperclip
+import datetime
 import pyscript
 import keyboard
 import pynput
-import html
 import time
 
 fpstimer = pyscript.pys_require('fpstimer>fpstimer')
 formatter = pyscript.core.highlight.PysHighlightFormatter(
-    lambda position, content: pyscript.core.utils.string.normstr(html.escape(content)).replace('\n', '<br>'),
+    pyscript.HLFMT_HTML.content_block,
     lambda position, type: f'<span class="c-{type if type in pyscript.core.mapping.HIGHLIGHT_MAP else "default"}">',
-    lambda position, type: '</span>',
+    pyscript.HLFMT_HTML.close_block,
 )
 
 def on_click(x, y, button, pressed):
@@ -20,9 +21,11 @@ def on_click(x, y, button, pressed):
     pyperclip.copy(f'<div class="pys-code"><pre>{pyscript.pys_highlight(pyperclip.paste(), formatter)}</pre></div>')
     time.sleep(0.1)
     keyboard.send('ctrl+v')
-    print('CONVERTED')
+    print(f'[CONVERTED] At {datetime.datetime.now():%H:%M:%S}')
 
-with pynput.mouse.Listener(on_click=on_click) as listener:
-    print('READY')
+with contextlib.suppress(KeyboardInterrupt), pynput.mouse.Listener(on_click=on_click) as listener:
+    print('[READY] Press the middle mouse button to convert.')
     while True:
         fpstimer.tick(24)
+
+print('[FINISHED]')

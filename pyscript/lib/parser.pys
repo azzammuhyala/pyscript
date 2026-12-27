@@ -43,6 +43,7 @@ DICT_TO_JSDICT = _pyscript.constants.DICT_TO_JSDICT
 HLFMT_HTML = _pyscript.highlight.HLFMT_HTML
 HLFMT_ANSI = _pyscript.highlight.HLFMT_ANSI
 HLFMT_BBCODE = _pyscript.highlight.HLFMT_BBCODE
+HLFMT_LATEX = _pyscript.highlight.HLFMT_LATEX
 
 @_pyscript.utils.decorators.immutable
 @_pyscript.utils.decorators.uninheritable
@@ -185,6 +186,7 @@ __all__ = (
     'HLFMT_HTML',
     'HLFMT_ANSI',
     'HLFMT_BBCODE',
+    'HLFMT_LATEX',
     'Parser',
     'tokenize',
     'ast',

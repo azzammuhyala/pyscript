@@ -1,7 +1,8 @@
 from .bases import Pys
-from .constants import PYSCRIPT_PATH, CORE_PATH, LIBRARIES_PATH, SITE_PACKAGES_PATH, CONFIGURATIONS_PATH, DEFAULT
-from .utils.debug import print_display, print_traceback, clear_shell
-from .utils.decorators import uninheritable, singleton
+from .constants import PYSCRIPT_PATH, CORE_PATH, LIBRARIES_PATH, SITE_PACKAGES_PATH, CONFIGURATIONS_PATH
+from .utils.debug import print_display, print_traceback
+from .utils.decorators import immutable, uninheritable, singleton
+from .utils.generic import clear_shell
 from .utils.module import get_module_candidate
 from .utils.path import base
 
@@ -19,7 +20,16 @@ pys_sys = ModuleType(
 )
 
 def intern_object(object: Any) -> Any:
-    return pys_sys.interns.setdefault((type(object), object), object)
+    try:
+        return pys_sys.interns.setdefault(
+            # slice object in python<3.12 is unhashable. This part doesn't store tuples that contain slices
+            (slice, (object.start, object.stop, object.step))
+            if sys.version_info < (3, 12) and isinstance(object, slice) else
+            (type(object), object),
+            object
+        )
+    except TypeError:
+        return object
 
 pys_sys.__running_shell__ = False
 pys_sys.__running_breakpoint__ = False
@@ -35,7 +45,6 @@ pys_sys.interns = {}
 pys_sys.singletons = {}
 pys_sys.argv = ['']
 pys_sys.encoding = 'utf-8'
-pys_sys.flags = DEFAULT
 pys_sys.intern_object = intern_object
 pys_sys.displayhook = print_display
 pys_sys.excepthook = print_traceback
@@ -50,13 +59,14 @@ pys_sys.executable = f'{base(sys.executable)} -m pyscript'
 pys_sys.ps1 = '>>> '
 pys_sys.ps2 = '... '
 pys_sys._is_gil_enabled = lambda : pys_sys.gil
+pys_sys._indent = 4
 
 if SITE_PACKAGES_PATH is not None:
     pys_sys.path.append(SITE_PACKAGES_PATH)
 
 for name in (
     '_clear_internal_caches', '_is_immortal', '_is_interned', 'byteorder', 'exit', 'float_info', 'float_repr_style',
-    'get_int_max_str_digits', 'getallocatedblocks', 'getdefaultencoding', 'getfilesystemencodeerrors',
+    'get_int_max_str_digits', 'getallocatedblocks', 'getdefaultencoding', 'getfilesystemencodeerrors', 'flags',
     'getfilesystemencoding', 'getrecursionlimit', 'getrefcount', 'getsizeof', 'getswitchinterval', 'gettotalrefcount',
     'getunicodeinternedsize', 'hash_info', 'hexversion', 'int_info', 'intern', 'is_finalizing', 'maxsize', 'maxunicode',
     'platform', 'set_int_max_str_digits', 'setrecursionlimit', 'setswitchinterval', 'stderr', 'stdin', 'stdout',
@@ -65,8 +75,9 @@ for name in (
     if hasattr(sys, name):
         setattr(pys_sys, name, getattr(sys, name))
 
-@singleton
+@immutable
 @uninheritable
+@singleton
 class PysUndefined(Pys):
 
     __slots__ = ()

@@ -1,6 +1,6 @@
 from .analyzer import PysAnalyzer
 from .buffer import PysFileBuffer
-from .cache import pys_sys, undefined, PysUndefined
+from .cache import pys_sys, undefined
 from .constants import (
     LIBRARIES_PATH, OTHER_PATH, SITE_PACKAGES_PATH, DEFAULT, NO_COLOR, NO_WARNING, SILENT, RETURN_RESULT,
     DONT_SHOW_BANNER_ON_SHELL, CLASSIC_LINE_SHELL, NO_COLOR_PROMPT
@@ -10,16 +10,17 @@ from .exceptions import PysTraceback, PysSignal
 from .handlers import handle_call
 from .interpreter import get_visitor
 from .lexer import PysLexer
-from .mapping import GET_ACOLOR
 from .parser import PysParser
 from .position import PysPosition
 from .pysbuiltins import require
 from .results import PysRunTimeResult, PysExecuteResult
-from .shell import PysClassicLineShell, PysPromptToolkitLineShell, ADVANCE_LINE_SHELL_SUPPORT
+from .shell import ADVANCE_LINE_SHELL_SUPPORT, PysClassicLineShell, PysPromptToolkitLineShell
 from .symtab import PysSymbolTable, new_module_namespace
-from .utils.debug import custom_print, import_readline
+from .typedefs import CanNormToStr, ForBuffer, Namespace, ExitCode
+from .utils.ansi import acolor
+from .utils.debug import pys_print
 from .utils.decorators import TYPECHECK_STACK, typecheck
-from .utils.generic import dclear, get_frame, get_locals
+from .utils.generic import get_frame, get_locals
 from .version import version
 
 from types import ModuleType
@@ -28,10 +29,7 @@ from typing import Any, Literal
 import os
 import sys
 
-def _namespace_to_symbol_table(
-    namespace: PysUndefined | PysSymbolTable | dict | None,
-    file: PysFileBuffer
-) -> PysSymbolTable:
+def _namespace_to_symbol_table(namespace: Namespace, file: PysFileBuffer) -> PysSymbolTable:
     if namespace is None:
         symbol_table, _ = new_module_namespace(symbols=get_locals(2 + TYPECHECK_STACK))
     elif namespace is undefined:
@@ -150,7 +148,6 @@ def pys_runner(
             )
 
         result.parser_flags = parser.parser_flags
-        pys_sys.flags = context.flags
 
         try:
             del (
@@ -174,8 +171,8 @@ def pys_runner(
 
 @typecheck
 def pys_exec(
-    source,
-    globals: dict[str, Any] | PysSymbolTable | PysUndefined | None = None,
+    source: ForBuffer,
+    globals: Namespace = None,
     flags: int = DEFAULT,
     parser_flags: int = DEFAULT
 ) -> None | PysExecuteResult:
@@ -219,8 +216,8 @@ def pys_exec(
 
 @typecheck
 def pys_eval(
-    source,
-    globals: dict[str, Any] | PysSymbolTable | PysUndefined | None = None,
+    source: ForBuffer,
+    globals: Namespace = None,
     flags: int = DEFAULT,
     parser_flags: int = DEFAULT
 ) -> Any | PysExecuteResult:
@@ -266,7 +263,7 @@ def pys_eval(
     return result.value
 
 @typecheck
-def pys_require(name, flags: int = DEFAULT) -> ModuleType | Any:
+def pys_require(name: CanNormToStr, flags: int = DEFAULT) -> ModuleType | Any:
 
     """
     Import a PyScript module.
@@ -287,11 +284,7 @@ def pys_require(name, flags: int = DEFAULT) -> ModuleType | Any:
     return require(name)
 
 @typecheck
-def pys_shell(
-    globals: dict[str, Any] | PysSymbolTable | PysUndefined | None = None,
-    flags: int = DEFAULT,
-    parser_flags: int = DEFAULT
-) -> int | Any:
+def pys_shell(globals: Namespace = None, flags: int = DEFAULT, parser_flags: int = DEFAULT) -> ExitCode:
 
     """
     Start an interactive PyScript shell.
@@ -324,25 +317,27 @@ def pys_shell(
         PysClassicLineShell
         if not ADVANCE_LINE_SHELL_SUPPORT or flags & CLASSIC_LINE_SHELL else
         PysPromptToolkitLineShell
-    )(colored=colored)
+    )(
+        indent=pys_sys._indent,
+        colored=colored,
+        style=getattr(pys_sys, '_pygments_shell_style', None)
+    )
 
     if colored:
-        reset = GET_ACOLOR('reset')
-        bmagenta = GET_ACOLOR('bold-magenta')
+        reset = acolor('reset')
+        bmagenta = acolor('magenta', style='bold')
     else:
         reset = ''
         bmagenta = ''
-
-    import_readline()
 
     if not (flags & DONT_SHOW_BANNER_ON_SHELL):
 
         if not (flags & NO_WARNING):
             for path in (LIBRARIES_PATH, OTHER_PATH, SITE_PACKAGES_PATH):
                 if not (path is None or os.path.isdir(path)):
-                    custom_print(f'WARNING: "{path}" directory not found', file=sys.stderr)
+                    pys_print(f'WARNING: "{path}" directory not found', file=sys.stderr)
 
-        custom_print(
+        pys_print(
             f'PyScript {version}\n'
             f'Python {sys.version}\n'
             'Type "help", "copyright", "credits" or "license" for more information.\n'
@@ -362,14 +357,18 @@ def pys_shell(
                 except:
                     ps1 = ps2 = ''
 
-                shell.ps1 = bmagenta + ps1 + reset if colored and colored_prompt else ps1
-                shell.ps2 = bmagenta + ps2 + reset if colored and colored_prompt else ps2
+                if colored and colored_prompt:
+                    shell.ps1 = bmagenta + ps1 + reset
+                    shell.ps2 = bmagenta + ps2 + reset
+                else:
+                    shell.ps1 = ps1
+                    shell.ps2 = ps2
 
                 text = shell.prompt()
                 if text == 0:
                     return 0
                 elif text == 1:
-                    dclear(symbol_table.symbols)
+                    dict.clear(symbol_table.symbols)
                     symbol_table = _namespace_to_symbol_table(undefined, file)
                     current_parser_flags = parser_flags
                     line = 0
@@ -391,10 +390,10 @@ def pys_shell(
                     line += 1
 
             except KeyboardInterrupt:
-                custom_print(f'\r{bmagenta}KeyboardInterrupt{reset}', file=sys.stderr)
+                pys_print(f'\r{bmagenta}KeyboardInterrupt{reset}', file=sys.stderr)
 
             except EOFError:
-                custom_print()
+                pys_print()
                 return 0
 
     finally:

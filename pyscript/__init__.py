@@ -1,5 +1,5 @@
 """
-PyScript is a programming language written 100% in Python. \
+PyScript is a programming language written in Python. \
 This language is not isolated and is directly integrated with the Python's library and namespace levels.
 """
 

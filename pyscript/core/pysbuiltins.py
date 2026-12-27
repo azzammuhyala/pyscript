@@ -5,14 +5,15 @@ from .constants import OTHER_PATH, NO_COLOR, CLASSIC_LINE_SHELL, NO_COLOR_PROMPT
 from .context import PysContext
 from .exceptions import PysSignal
 from .handlers import handle_call
-from .mapping import GET_ACOLOR
 from .position import PysPosition
 from .pystypes import PysFunction, PysPythonFunction, PysBuiltinFunction, PysPrinter, PysHelper
 from .results import PysRunTimeResult
 from .shell import PysClassicLineShell, PysPromptToolkitLineShell, ADVANCE_LINE_SHELL_SUPPORT
 from .symtab import new_module_namespace
-from .utils.debug import custom_print, import_readline
-from .utils.generic import dkeys, get_sequence, is_object_of as isobjectof
+from .typedefs import CanNormToStr, ForBuffer
+from .utils.ansi import acolor
+from .utils.debug import pys_print
+from .utils.generic import dkeys, get_sequence, is_object_of as isobjectof, dfrozen
 from .utils.module import find_module_path, set_python_path, remove_python_path
 from .utils.path import base, normpath
 from .utils.string import normstr
@@ -21,9 +22,10 @@ from cmath import inf, infj, nan, nanj, isclose
 from importlib import import_module
 from inspect import signature
 from types import (
-    BuiltinFunctionType, BuiltinMethodType, FunctionType, MethodType, ModuleType, NoneType, NotImplementedType
+    BuiltinFunctionType, BuiltinMethodType, FunctionType, MethodType, ModuleType, NoneType, NotImplementedType,
+    WrapperDescriptorType, MethodWrapperType, MethodDescriptorType, ClassMethodDescriptorType, MappingProxyType
 )
-from typing import Any, Callable
+from typing import Any, Callable, Iterable, Mapping
 
 import builtins
 import os
@@ -35,7 +37,10 @@ sequence = (list, tuple, set)
 optional_mapping = (dict, NoneType)
 static_wrapper_function = (staticmethod,)
 wrapper_function = (MethodType, PysPythonFunction, classmethod)
-python_function = (BuiltinFunctionType, BuiltinMethodType, FunctionType)
+python_function = (
+    FunctionType, BuiltinFunctionType, BuiltinMethodType, MethodDescriptorType, WrapperDescriptorType,
+    MethodWrapperType, ClassMethodDescriptorType
+)
 
 pyvars = builtins.vars
 pydir = builtins.dir
@@ -90,8 +95,8 @@ def _unpack_comprehension_function(context: PysContext, position: PysPosition, f
 
 try:
     with (
-        open(normpath(OTHER_PATH, 'copyright'), encoding=pys_sys.encoding) as copyright, 
-        open(normpath(OTHER_PATH, 'credits'), encoding=pys_sys.encoding) as credits, 
+        open(normpath(OTHER_PATH, 'copyright'), encoding=pys_sys.encoding) as copyright,
+        open(normpath(OTHER_PATH, 'credits'), encoding=pys_sys.encoding) as credits,
         open(normpath(OTHER_PATH, 'license'), encoding=pys_sys.encoding) as license
     ):
         pys_sys.copyright = copyright.read()
@@ -107,7 +112,7 @@ except:
 help = PysHelper()
 
 @PysBuiltinFunction
-def require(context, position, name):
+def require(context: PysContext, position: PysPosition, name: CanNormToStr) -> ModuleType | Any:
 
     """
     require(name: str | bytes) -> ModuleType | Any
@@ -194,7 +199,7 @@ def require(context, position, name):
     return module
 
 @PysBuiltinFunction
-def pyimport(context, position, name):
+def pyimport(context: PysContext, position: PysPosition, name: CanNormToStr) -> ModuleType:
 
     """
     pyimport(name: str | bytes) -> ModuleType
@@ -212,7 +217,7 @@ def pyimport(context, position, name):
         remove_python_path(dirpath)
 
 @PysBuiltinFunction
-def breakpoint(context, position):
+def breakpoint(context: PysContext, position: PysPosition) -> None:
 
     """
     Pauses program execution and enters shell debugging mode.
@@ -234,15 +239,19 @@ def breakpoint(context, position):
         if not ADVANCE_LINE_SHELL_SUPPORT or flags & CLASSIC_LINE_SHELL else
         PysPromptToolkitLineShell
     )(
-        f'{GET_ACOLOR("bold-magenta")}(Pdb) {GET_ACOLOR("reset")}' if colored and colored_prompt else '(Pdb) ',
-        f'{GET_ACOLOR("bold-magenta")}...   {GET_ACOLOR("reset")}' if colored and colored_prompt else '...   ',
-        colored=colored
+        '(Pdb) ', '...   ',
+        indent=pys_sys._indent,
+        colored=colored,
+        style=getattr(pys_sys, '_pygments_shell_style', None)
     )
 
-    def show_line():
-        custom_print(f'> {context.file.name}({position.start_line}){context.name}')
+    if colored and colored_prompt:
+        shell.ps1 = f'{acolor("magenta", style="bold")}(Pdb) {acolor("reset")}'
+        shell.ps2 = f'{acolor("magenta", style="bold")}...   {acolor("reset")}'
 
-    import_readline()
+    def show_line():
+        pys_print(f'> {context.file.name}({position.start_line}){context.name}')
+
     show_line()
 
     try:
@@ -253,7 +262,7 @@ def breakpoint(context, position):
             try:
                 text = shell.prompt()
                 if text == 1:
-                    custom_print("*** Unable to clean up namespace", file=sys.stderr)
+                    pys_print("*** Unable to clean up namespace", file=sys.stderr)
                     continue
 
                 split = ('exit',) if text == 0 else text.split()
@@ -263,7 +272,7 @@ def breakpoint(context, position):
                     return
 
                 elif command in ('h', 'help'):
-                    custom_print(
+                    pys_print(
                         "\n"
                         "Documented commands:\n"
                         "====================\n"
@@ -288,7 +297,7 @@ def breakpoint(context, position):
                         if scopes:
                             symbol_table = scopes.pop()
                         else:
-                            custom_print('*** Oldest frame')
+                            pys_print('*** Oldest frame')
                             break
 
                 elif command in ('d', 'down'):
@@ -296,7 +305,7 @@ def breakpoint(context, position):
                     parent = symbol_table.parent
                     for _ in range(int(count) if count.isdigit() else 1):
                         if parent is None:
-                            custom_print('*** Newest frame')
+                            pys_print('*** Newest frame')
                             break
                         else:
                             scopes.append(symbol_table)
@@ -313,7 +322,7 @@ def breakpoint(context, position):
                         raise SystemExit(exit_code)
 
             except KeyboardInterrupt:
-                custom_print('\r--KeyboardInterrupt--', file=sys.stderr)
+                pys_print('\r--KeyboardInterrupt--', file=sys.stderr)
 
             except EOFError as e:
                 raise SystemExit from e
@@ -322,7 +331,7 @@ def breakpoint(context, position):
         pys_sys.__running_breakpoint__ = False
 
 @PysBuiltinFunction
-def globals(context, position):
+def globals(context: PysContext, position: PysPosition) -> dict[str, Any]:
 
     """
     Returns a dictionary containing the current global scope of variables.
@@ -346,7 +355,7 @@ def globals(context, position):
     return original.symbols
 
 @PysBuiltinFunction
-def locals(context, position):
+def locals(context: PysContext, position: PysPosition) -> dict[str, Any]:
 
     """
     Returns a dictionary containing the current local scope of variables.
@@ -357,7 +366,7 @@ def locals(context, position):
     return context.symbol_table.symbols
 
 @PysBuiltinFunction
-def vars(context, position, *args):
+def vars(context: PysContext, position: PysPosition, *args) -> dict[str, Any] | MappingProxyType[str, Any]:
 
     """
     Without arguments, equivalent to locals(). With an argument, equivalent to object.__dict__.
@@ -366,7 +375,7 @@ def vars(context, position, *args):
     return pyvars(*args) if args else context.symbol_table.symbols
 
 @PysBuiltinFunction
-def dir(context, position, *args):
+def dir(context: PysContext, position: PysPosition, *args) -> list[str]:
 
     """
     If called without an argument, return the names in the current scope. Else, return an alphabetized list of names
@@ -381,10 +390,10 @@ def dir(context, position, *args):
     return pydir(*args) if args else sorted(dkeys(context.symbol_table.symbols))
 
 @PysBuiltinFunction
-def exec(context, position, source, globals=None):
+def exec(context: PysContext, position: PysPosition, source: ForBuffer, globals: dict | None = None) -> None:
 
     """
-    exec(source: str | bytes | bytearray | Iterable | IOBase, globals: dict | None = None) -> None
+    exec(source: str | bytes | bytearray | Iterable | IOBase | BuiltinMethodType, globals: dict | None = None) -> None
 
     Executes PyScript code statements from the given source.
 
@@ -411,10 +420,10 @@ def exec(context, position, source, globals=None):
         raise PysSignal(PysRunTimeResult().failure(result.error))
 
 @PysBuiltinFunction
-def eval(context, position, source, globals=None):
+def eval(context: PysContext, position: PysPosition, source: ForBuffer, globals: dict | None = None) -> Any:
 
     """
-    eval(source: str | bytes | bytearray | Iterable | IOBase, globals: dict | None = None) -> None
+    eval(source: str | bytes | bytearray | Iterable | IOBase | BuiltinMethodType, globals: dict | None = None) -> Any
 
     Executes a PyScript code expression from the given source.
 
@@ -443,7 +452,7 @@ def eval(context, position, source, globals=None):
     return result.value
 
 @PysBuiltinFunction
-def ce(context, position, a, b, *, rel_tol=1e-9, abs_tol=0):
+def ce(context: PysContext, position: PysPosition, a: Any , b: Any , *, rel_tol: Any = 1e-9, abs_tol: Any = 0) -> Any:
 
     """
     ce(a: Any, b: Any, *, rel_tol: Any = 1e-9, abs_tol: Any = 0) -> Any
@@ -478,7 +487,7 @@ def ce(context, position, a, b, *, rel_tol=1e-9, abs_tol=0):
     return result
 
 @PysBuiltinFunction
-def nce(context, position, a, b, *, rel_tol=1e-9, abs_tol=0):
+def nce(context: PysContext, position: PysPosition, a: Any, b: Any, *, rel_tol: Any = 1e-9, abs_tol: Any = 0) -> Any:
 
     """
     nce(a: Any, b: Any, *, rel_tol: Any = 1e-9, abs_tol: Any = 0) -> Any
@@ -513,7 +522,7 @@ def nce(context, position, a, b, *, rel_tol=1e-9, abs_tol=0):
     return result
 
 @PysBuiltinFunction
-def increment(context, position, object):
+def increment(context: PysContext, position: PysPosition, object: Any) -> Any:
 
     """
     increment(object: Any) -> Any
@@ -538,7 +547,7 @@ def increment(context, position, object):
     return result
 
 @PysBuiltinFunction
-def decrement(context, position, object):
+def decrement(context: PysContext, position: PysPosition, object: Any) -> Any:
 
     """
     decrement(object: Any) -> Any
@@ -563,10 +572,16 @@ def decrement(context, position, object):
     return result
 
 @PysBuiltinFunction
-def unpack(context, position, function, args=(), kwargs={}):
+def unpack(
+    context: PysContext,
+    position: PysPosition,
+    function: Callable,
+    args: Iterable = (),
+    kwargs: Mapping = dfrozen({})
+) -> Any:
 
     """
-    unpack(function: Callable, args: Iterable = (), kwargs: Mapping = {}) -> Any
+    unpack(function: Callable, args: Iterable = (), kwargs: Mapping = dfrozen({})) -> Any
 
     A replacement function for Python's argument unpack on function calls, which uses the syntax
     `function(*args, **kwargs)`.
@@ -580,19 +595,25 @@ def unpack(context, position, function, args=(), kwargs={}):
     return function(*args, **kwargs)
 
 @PysBuiltinFunction
-def comprehension(context, position, init, wrap, condition=None):
+def comprehension(
+    context: PysContext,
+    position: PysPosition,
+    iterable: Iterable[Any],
+    wrap: Callable,
+    condition: Callable | None = None
+) -> map:
 
     """
     comprehension(
-        init: Iterable[Any],
-        wrap: Callable[[Any], Any],
-        condition: Callable[[Any], bool] | None = None
-    ) -> Iterable[Any]
+        iterable: Iterable[Any],
+        wrap: Callable,
+        condition: Callable | None = None
+    ) -> map
 
     A replacement function for Python's list comprehension, which uses the syntax
-    `[wrap for item in init if condition]`.
+    `[wrap for item in iterable if condition]`.
 
-    init: The iterable object to be iterated.
+    iterable: The iterable object to be iterated.
     wrap: The function that wraps the results of the iteration (Unpack per-iteration if parameter is more than 1).
     condition: The function that filters the iteration (Unpack per-iteration if parameter is more than 1).
     """
@@ -604,19 +625,14 @@ def comprehension(context, position, init, wrap, condition=None):
 
     return map(
         _unpack_comprehension_function(context, position, wrap),
-        init if condition is None else filter(_unpack_comprehension_function(context, position, condition), init)
+        iterable if condition is None else
+        filter(_unpack_comprehension_function(context, position, condition), iterable)
     )
 
 _pyincrement = increment.__func__
 _pydecrement = decrement.__func__
 
-pys_builtins = ModuleType(
-    'builtins',
-    "Built-in functions, types, exceptions, and other objects.\n\n"
-    "This module provides direct access to all 'built-in' identifiers of PyScript and Python."
-)
-
-pys_builtins.__dict__.update({
+builtin_attributes = {
     name: getattr(builtins, name)
     for name in pydir(builtins)
     if not (is_private_attribute(name) or is_blacklist_python_builtin(name))
@@ -650,4 +666,14 @@ pys_builtins.__dict__.update({
     'unpack': unpack,
     'comprehension': comprehension,
     'isobjectof': isobjectof
-})
+}
+
+pys_builtins = ModuleType(
+    'builtins',
+    "Built-in functions, types, exceptions, and other objects.\n\n"
+    "This module provides direct access to all 'built-in' identifiers of PyScript and Python."
+)
+
+pys_builtins.__dict__.update(builtin_attributes)
+pys_builtins.__all__ = tuple(builtin_attributes)
+del builtin_attributes

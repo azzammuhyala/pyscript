@@ -1,5 +1,6 @@
 # bro, im too lazy to renovate this module
 
+from pyscript.core.cache import pys_sys
 from pyscript.core.checks import is_keyword
 from pyscript.core.mapping import SYMBOLS_TOKEN_MAP
 from pyscript.core.nodes import *
@@ -9,7 +10,7 @@ from pyscript.core.utils.string import indent as utility_indent
 from typing import Callable, Literal
 
 def indent(string: str) -> str:
-    return utility_indent(string, 4)
+    return utility_indent(string, pys_sys._indent)
 
 def identifier(name: str) -> str:
     return f'${name}' if is_keyword(name) else name

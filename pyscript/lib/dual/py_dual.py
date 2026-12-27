@@ -4,7 +4,7 @@ from pyscript.core.pysbuiltins import ce, nce
 from pyscript.core.utils.decorators import immutable, singleton
 from pyscript.core.utils.generic import setimuattr, is_environ
 
-from typing import Any, Callable, SupportsIndex
+from typing import SupportsIndex
 
 import cmath
 import math
@@ -23,14 +23,14 @@ class _DefaultMath:
 
     def __init__(self) -> None:
 
-        def normalize_wrapper(func: Callable) -> Callable:
-            def normalize(*args, **kwargs) -> Any:
+        def normalize_wrapper(func):
+            def normalize(*args, **kwargs):
                 result = func(*args, **kwargs)
                 return result.real if isinstance(result, complex) and result.imag == 0 else result
             return normalize
 
         @normalize_wrapper
-        def gamma(x: complex | Any) -> Any:
+        def gamma(x):
             if (x.real if isinstance(x, complex) else x) < 0.5:
                 return M.pi / (M.sin(M.pi * x) * gamma(1 - x))
 
@@ -55,7 +55,7 @@ class _DefaultMath:
             return M.sqrt(2 * M.pi) * y * M.exp((x + 0.5) * M.log(t) - t)
 
         @normalize_wrapper
-        def digamma(x: complex | Any) -> Any:
+        def digamma(x):
             is_complex = isinstance(x, complex)
             if (x.real if is_complex else x) < 0.5:
                 return digamma(1 - x) - M.pi / M.tan(M.pi * x)
@@ -84,10 +84,10 @@ class _DefaultMath:
             'digamma': digamma
         }
 
-    def __getattr__(self, name: str) -> Any:
+    def __getattr__(self, name: str):
         return self._attributes[name]
 
-def _parts(x: 'Any | dual') -> tuple[Any, Any]:
+def _parts(x):
     return (x.real, x.epsilon) if isinstance(x, dual) else (x, 0)
 
 HASH_DUAL = 10**6 + 33
@@ -119,7 +119,7 @@ class dual:
         setimuattr(self, 'epsilon', epsilon)
         return self
 
-    def __add__(self, other: 'dual | Any') -> 'dual':
+    def __add__(self, other) -> 'dual':
         return dual(
             self.real + other.real,
             self.epsilon + other.epsilon
@@ -128,13 +128,10 @@ class dual:
             self.epsilon
         )
 
-    def __radd__(self, other: 'dual | Any') -> 'dual':
-        return other + self if isinstance(other, dual) else dual(
-            other + self.real,
-            self.epsilon
-        )
+    def __radd__(self, other) -> 'dual':
+        return other + self if isinstance(other, dual) else dual(other + self.real, self.epsilon)
 
-    def __sub__(self, other: 'dual | Any') -> 'dual':
+    def __sub__(self, other) -> 'dual':
         return dual(
             self.real - other.real,
             self.epsilon - other.epsilon
@@ -143,13 +140,10 @@ class dual:
             self.epsilon
         )
 
-    def __rsub__(self, other: 'dual | Any') -> 'dual':
-        return other - self if isinstance(other, dual) else dual(
-            other - self.real,
-            self.epsilon
-        )
+    def __rsub__(self, other) -> 'dual':
+        return other - self if isinstance(other, dual) else dual(other - self.real, self.epsilon)
 
-    def __mul__(self, other: 'dual | Any') -> 'dual':
+    def __mul__(self, other) -> 'dual':
         return dual(
             self.real * other.real,
             self.real * other.epsilon + self.epsilon * other.real
@@ -158,43 +152,31 @@ class dual:
             self.epsilon * other
         )
 
-    def __rmul__(self, other: 'dual | Any') -> 'dual':
-        return other * self if isinstance(other, dual) else dual(
-            other * self.real,
-            other * self.epsilon
-        )
+    def __rmul__(self, other) -> 'dual':
+        return other * self if isinstance(other, dual) else dual(other * self.real, other * self.epsilon)
 
-    def __truediv__(self, other: 'dual | Any') -> 'dual':
+    def __truediv__(self, other) -> 'dual':
         return dual(
-            self.real / other.real, 
+            self.real / other.real,
             (self.epsilon * other.real - self.real * other.epsilon) / other.real**2
         ) if isinstance(other, dual) else dual(
             self.real / other,
             self.epsilon / other
         )
 
-    def __rtruediv__(self, other: 'dual | Any') -> 'dual':
+    def __rtruediv__(self, other) -> 'dual':
         return other / self if isinstance(other, dual) else dual(
             other / self.real,
             other * -self.epsilon / self.real**2
         )
 
-    def __floordiv__(self, other: 'dual | Any') -> 'dual':
-        return dual(
-            self.real // other.real,
-            0
-        ) if isinstance(other, dual) else dual(
-            self.real // other,
-            0
-        )
+    def __floordiv__(self, other) -> 'dual':
+        return dual(self.real // other.real, 0) if isinstance(other, dual) else dual(self.real // other, 0)
 
-    def __rfloordiv__(self, other: 'dual | Any') -> 'dual':
-        return other // self if isinstance(other, dual) else dual(
-            other // self.real,
-            0
-        )
+    def __rfloordiv__(self, other) -> 'dual':
+        return other // self if isinstance(other, dual) else dual(other // self.real, 0)
 
-    def __mod__(self, other: 'dual | Any') -> 'dual':
+    def __mod__(self, other) -> 'dual':
         return dual(
             self.real % other.real,
             self.epsilon - other.epsilon * (self.real // other.real)
@@ -203,19 +185,19 @@ class dual:
             self.epsilon
         )
 
-    def __rmod__(self, other: 'dual | Any') -> 'dual':
+    def __rmod__(self, other) -> 'dual':
         return other % self if isinstance(other, dual) else dual(
             other % self.real,
             -self.epsilon * (other // self.real)
         )
 
-    def __pow__(self, other: 'dual | Any') -> 'dual':
+    def __pow__(self, other) -> 'dual':
         if isinstance(other, dual):
             c, d = other.as_tuple()
             if c == 0 and d == 0:
                 return dual(1, 0)
             a, b = self.as_tuple()
-            real = a ** c
+            real = a**c
             return dual(
                 real,
                 (0 if b == 0 or c == 0 else (b * c * a**(c - 1))) +
@@ -223,16 +205,13 @@ class dual:
             )
         return dual(1, 0) if other == 0 else dual(self.real**other, self.epsilon * other * self.real**(other - 1))
 
-    def __rpow__(self, other: 'dual | Any') -> 'dual':
+    def __rpow__(self, other) -> 'dual':
         if isinstance(other, dual):
             return other**self
-        real = other ** self.real
-        return dual(
-            real,
-            self.epsilon * real * M.log(other)
-        )
+        real = other**self.real
+        return dual(real, self.epsilon * real * M.log(other))
 
-    def __eq__(self, other: 'dual | Any') -> bool | Any:
+    def __eq__(self, other) -> bool:
         return (
             self.real == other.real and
             self.epsilon == other.epsilon
@@ -241,7 +220,7 @@ class dual:
             self.epsilon == 0
         )
 
-    def __ne__(self, other: 'dual | Any') -> bool | Any:
+    def __ne__(self, other) -> bool:
         return (
             self.real != other.real or
             self.epsilon != other.epsilon
@@ -250,7 +229,7 @@ class dual:
             self.epsilon != 0
         )
 
-    def __ce__(self, other: 'dual | Any', **kwargs) -> bool | Any:
+    def __ce__(self, other, **kwargs) -> bool:
         return (
             ce(self.real, other.real, **kwargs) and
             ce(self.epsilon, other.epsilon, **kwargs)
@@ -259,7 +238,7 @@ class dual:
             ce(self.epsilon, 0, **kwargs)
         )
 
-    def __nce__(self, other: 'dual | Any', **kwargs) -> bool | Any:
+    def __nce__(self, other, **kwargs) -> bool:
         return (
             nce(self.real, other.real, **kwargs) or
             nce(self.epsilon, other.epsilon, **kwargs)
@@ -271,7 +250,7 @@ class dual:
     def __hash__(self) -> int:
         return hash(self.real) + hash(self.epsilon) * HASH_DUAL
 
-    def __reduce__(self) -> tuple[type['dual'], tuple[Any, Any]]:
+    def __reduce__(self):
         return type(self), self.as_tuple()
 
     def __neg__(self) -> 'dual':
@@ -313,7 +292,7 @@ class dual:
 
     # math functions
 
-    def norm(self) -> Any:
+    def norm(self):
         return abs(self.real)
 
     def conjugate(self) -> 'dual':
@@ -334,7 +313,7 @@ class dual:
         exp = M.exp(self.real)
         return dual(exp, exp * self.epsilon)
 
-    def log(self, base: 'dual | Any' = None) -> 'dual':
+    def log(self, base=None) -> 'dual':
         if base is None:
             return dual(M.log(self.real), self.epsilon / self.real)
         elif isinstance(base, dual):
@@ -448,14 +427,14 @@ class dual:
 
     # other
 
-    def as_tuple(self) -> tuple[Any, Any]:
+    def as_tuple(self):
         return self.real, self.epsilon
 
-    def as_lmatrix(self, n: int = 2) -> list[list[Any]]:
+    def as_lmatrix(self, n: int = 2):
         return [[self.real if i == j else self.epsilon if (i, j) == (0, 1) else 0 for j in range(n)] for i in range(n)]
 
     @classmethod
-    def from_number(cls, number: Any) -> 'dual':
+    def from_number(cls, number) -> 'dual':
         return cls(0, number)
 
     if np is not None:

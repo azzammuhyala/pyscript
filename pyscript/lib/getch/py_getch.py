@@ -1,4 +1,4 @@
-from typing import Callable
+from typing import Callable, overload
 
 import sys
 
@@ -97,6 +97,10 @@ def getwch() -> str:
         codes += getch()
     return codes.decode('utf-8', errors='replace')
 
+@overload
+def getach(f: Callable[[], bytes] = getch) -> bytes: ...
+@overload
+def getach(f: Callable[[], str] = getwch) -> str: ...
 def getach(f: Callable[[], bytes] | Callable[[], str] = getch) -> bytes | str:
     codes = f()
     while kbhit():

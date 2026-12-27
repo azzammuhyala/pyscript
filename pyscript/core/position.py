@@ -1,13 +1,12 @@
 from .bases import Pys
 from .buffer import PysFileBuffer
 from .constants import ENV_PYSCRIPT_MAXIMUM_TRACEBACK_LINE
-from .mapping import GET_ACOLOR
+from .utils.ansi import acolor
 from .utils.decorators import typecheck, immutable
-from .utils.generic import setimuattr, save_get_environ
+from .utils.generic import setimuattr, get_environ
 
-MAXIMUM_TRACEBACK_LINE = save_get_environ(ENV_PYSCRIPT_MAXIMUM_TRACEBACK_LINE, '5')
 try:
-    MAXIMUM_TRACEBACK_LINE = max(3, int(MAXIMUM_TRACEBACK_LINE))
+    MAXIMUM_TRACEBACK_LINE = max(int(get_environ(ENV_PYSCRIPT_MAXIMUM_TRACEBACK_LINE, '5')), 3)
 except:
     MAXIMUM_TRACEBACK_LINE = 5
 
@@ -52,8 +51,8 @@ class PysPosition(Pys):
             return ''
 
         if colored:
-            reset = GET_ACOLOR('reset')
-            bred =  GET_ACOLOR('bold-red')
+            reset = acolor('reset')
+            bred =  acolor('red', style='bold')
         else:
             reset = ''
             bred = ''
@@ -104,14 +103,12 @@ class PysPosition(Pys):
                 start_index = start - minimum_indent
                 arrow = '^' * (end - start)
                 line = f'{line[:start_index]}{bred}{line[start_index:end_index]}{reset}{line[end_index:]}\n' \
-                    f'{" " * start_index}{bred}{arrow}{reset}'
-
+                       f'{" " * start_index}{bred}{arrow}{reset}'
             else:
                 indent = len(line) - code_length
                 arrow = '^' * (end - start - (minimum_indent + indent))
                 line = f'{line[:indent]}{bred}{line[indent:end_index]}{reset}{line[end_index:]}\n' \
-                    f'{" " * indent}{bred}{arrow}{reset}'
-
+                       f'{" " * indent}{bred}{arrow}{reset}'
                 if reach_maximum_line and i == 1:
                     result.append(f'...<{count - 2} lines>...')
 

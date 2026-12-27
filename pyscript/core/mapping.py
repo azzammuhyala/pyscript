@@ -1,6 +1,4 @@
-# from .pysbuiltins import ce, nce
 from .token import TOKENS
-from .utils.ansi import BOLD, acolor
 from .utils.generic import dfrozen
 
 from operator import (
@@ -53,7 +51,6 @@ GET_BINARY_FUNCTION = {
     TOKENS['EQUAL_AT']: imatmul,
     TOKENS['EQUAL_CIRCUMFLEX']: ixor,
     TOKENS['EQUAL_PIPE']: ior,
-    # TOKENS['EQUAL_TILDE']: ce,
     TOKENS['EQUAL_DOUBLE_STAR']: ipow,
     TOKENS['EQUAL_DOUBLE_SLASH']: ifloordiv,
     TOKENS['EQUAL_DOUBLE_LESS_THAN']: ilshift,
@@ -62,7 +59,6 @@ GET_BINARY_FUNCTION = {
     TOKENS['EXCLAMATION_GREATER_THAN']: not_contains,
     TOKENS['MINUS_GREATER_THAN']: contains,
     TOKENS['LESS_THAN_GREATER_THAN']: ne,
-    # TOKENS['EXCLAMATION_TILDE']: nce
 }.__getitem__
 
 GET_UNARY_FUNCTION = {
@@ -82,13 +78,6 @@ GET_VALUE_FROM_CONSTANT_KEYWORDS = {
     'nil': None,
     'none': None,
     'null': None
-}.__getitem__
-
-GET_ACOLOR = {
-    'reset': acolor('reset'),
-    'magenta': acolor('magenta'),
-    'bold-magenta': acolor('magenta', style=BOLD),
-    'bold-red': acolor('red', style=BOLD)
 }.__getitem__
 
 HIGHLIGHT_MAP = dfrozen({
@@ -142,7 +131,6 @@ ESCAPE_LATEX_MAP = dfrozen({
     '~': r'\textasciitilde{}',
     '^': r'\textasciicircum{}',
     '\\': r'\textbackslash{}',
-    '\t': r'~~~~',
     ' ': r'~'
 })
 

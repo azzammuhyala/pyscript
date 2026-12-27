@@ -21,7 +21,7 @@ def get_module_candidate(path: str, entry: str = '__init__') -> str | None:
     if os.path.isdir(path) and os.path.isfile(candidate):
         return candidate
 
-def find_module_path(filename: str | None, name: str, entry: str = '__init__') -> tuple[str | None, str | None]:
+def find_module_path(filename: str | None, name: str, entry: str = '__init__') -> tuple[str, str] | tuple[None, None]:
     if name in ('_pyscript', 'builtins', 'sys'):
         return None, None
 

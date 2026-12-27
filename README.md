@@ -32,7 +32,7 @@ language was created as a relatively complex project. Using Python as the founda
 understand how the language is built without having to understand complex instructions like those in C, C++, and other
 low-level languages.
 
-To learn more about PyScript, you can see on [PyScript documentation](https://azzammuhyala.github.io/pyscript) or 
+To learn more about PyScript, you can see on [PyScript documentation](https://azzammuhyala.github.io/pyscript) or
 [PyScript repository](https://github.com/azzammuhyala/pyscript) for full source code.
 
 ## Try PyScript ▶️
@@ -40,11 +40,12 @@ Try [PyScript Shell (_REPL_)](https://azzammuhyala.github.io/pyscript/shell.html
 (no installation required).
 
 ## Installation ⬇️
-First, you'll need to download Python. Make sure you're using the latest version **above `3.10`**, to ensure the code
-runs correctly. Visit the official [Python website](https://python.org) to download it.
+First, you'll need to download Python. Make sure you're using the latest version **3.10 or higher**. Visit the official
+[Python website](https://python.org) to download it.
 
 Next, after downloading and configuring the Python application, you can download the PyScript from
-[PyScript releases](https://github.com/azzammuhyala/pyscript/releases) or from PIP with this command (_Recommended_):
+[PyScript releases](https://github.com/azzammuhyala/pyscript/releases) or from PIP with this command (_Highly
+recommended_):
 ```sh
 pip install -U pyscript-programming-language
 ```
@@ -52,6 +53,11 @@ pip install -U pyscript-programming-language
 (_OPTIONAL_) You can download additional libraries that PyScript requires with this command:
 ```sh
 pip install -U pyscript-programming-language[other]
+```
+
+Use this command to verify the version and installation are correct:
+```sh
+python -m pyscript --version
 ```
 
 After that, you can run the PyScript shell (_REPL_) with this command:
@@ -65,54 +71,54 @@ Familiar? There it is!
 <pre><span style="color:#549952"># get a number and operator with input()</span><span style="color:#D4D4D4"><br></span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4"> = </span><span style="color:#4EC9B0">float</span><span style="color:#FFD705">(</span><span style="color:#DCDCAA">input</span><span style="color:#D45DBA">(</span><span style="color:#CE9178">&quot;Enter a first number : &quot;</span><span style="color:#D45DBA">)</span><span style="color:#FFD705">)</span><span style="color:#D4D4D4"><br></span><span style="color:#8CDCFE">b</span><span style="color:#D4D4D4"> = </span><span style="color:#4EC9B0">float</span><span style="color:#FFD705">(</span><span style="color:#DCDCAA">input</span><span style="color:#D45DBA">(</span><span style="color:#CE9178">&quot;Enter a second number: &quot;</span><span style="color:#D45DBA">)</span><span style="color:#FFD705">)</span><span style="color:#D4D4D4"><br></span><span style="color:#8CDCFE">operation</span><span style="color:#D4D4D4"> = </span><span style="color:#DCDCAA">input</span><span style="color:#FFD705">(</span><span style="color:#CE9178">&quot;Enter an operation (+, -, *, /): &quot;</span><span style="color:#FFD705">)</span><span style="color:#D4D4D4"><br><br></span><span style="color:#549952"># define a functions</span><span style="color:#D4D4D4"><br></span><span style="color:#307CD6">func</span><span style="color:#D4D4D4"> </span><span style="color:#DCDCAA">add</span><span style="color:#FFD705">(</span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">b</span><span style="color:#FFD705">)</span><span style="color:#D4D4D4"> </span><span style="color:#FFD705">{</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">    </span><span style="color:#C586C0">return</span><span style="color:#D4D4D4"> </span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4"> + </span><span style="color:#8CDCFE">b</span><span style="color:#D4D4D4"><br></span><span style="color:#FFD705">}</span><span style="color:#D4D4D4"><br><br></span><span style="color:#307CD6">func</span><span style="color:#D4D4D4"> </span><span style="color:#DCDCAA">sub</span><span style="color:#FFD705">(</span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">b</span><span style="color:#FFD705">)</span><span style="color:#D4D4D4"> </span><span style="color:#FFD705">{</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">    </span><span style="color:#C586C0">return</span><span style="color:#D4D4D4"> </span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4"> - </span><span style="color:#8CDCFE">b</span><span style="color:#D4D4D4"><br></span><span style="color:#FFD705">}</span><span style="color:#D4D4D4"><br><br></span><span style="color:#307CD6">func</span><span style="color:#D4D4D4"> </span><span style="color:#DCDCAA">mul</span><span style="color:#FFD705">(</span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">b</span><span style="color:#FFD705">)</span><span style="color:#D4D4D4"> </span><span style="color:#FFD705">{</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">    </span><span style="color:#C586C0">return</span><span style="color:#D4D4D4"> </span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4"> * </span><span style="color:#8CDCFE">b</span><span style="color:#D4D4D4"><br></span><span style="color:#FFD705">}</span><span style="color:#D4D4D4"><br><br></span><span style="color:#307CD6">func</span><span style="color:#D4D4D4"> </span><span style="color:#DCDCAA">floordiv</span><span style="color:#FFD705">(</span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">b</span><span style="color:#FFD705">)</span><span style="color:#D4D4D4"> </span><span style="color:#FFD705">{</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">    </span><span style="color:#549952"># check b is zero</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">    </span><span style="color:#C586C0">return</span><span style="color:#D4D4D4"> </span><span style="color:#8CDCFE">b</span><span style="color:#D4D4D4"> != </span><span style="color:#B5CEA8">0</span><span style="color:#D4D4D4"> ? </span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4"> / </span><span style="color:#8CDCFE">b</span><span style="color:#D4D4D4"> : </span><span style="color:#307CD6">none</span><span style="color:#D4D4D4"><br></span><span style="color:#FFD705">}</span><span style="color:#D4D4D4"><br><br></span><span style="color:#549952"># operation matching</span><span style="color:#D4D4D4"><br></span><span style="color:#C586C0">switch</span><span style="color:#D4D4D4"> </span><span style="color:#FFD705">(</span><span style="color:#8CDCFE">operation</span><span style="color:#D4D4D4">.</span><span style="color:#DCDCAA">strip</span><span style="color:#D45DBA">()</span><span style="color:#FFD705">)</span><span style="color:#D4D4D4"><br></span><span style="color:#FFD705">{</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">    </span><span style="color:#C586C0">case</span><span style="color:#D4D4D4"> </span><span style="color:#CE9178">&#x27;+&#x27;</span><span style="color:#D4D4D4">:</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#8CDCFE">result</span><span style="color:#D4D4D4"> = </span><span style="color:#DCDCAA">add</span><span style="color:#D45DBA">(</span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">b</span><span style="color:#D45DBA">)</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#DCDCAA">print</span><span style="color:#D45DBA">(</span><span style="color:#CE9178">&quot;Result of {:,} + {:,} = {:,}&quot;</span><span style="color:#D4D4D4">.</span><span style="color:#DCDCAA">format</span><span style="color:#1A9FFF">(</span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">b</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">result</span><span style="color:#1A9FFF">)</span><span style="color:#D45DBA">)</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#C586C0">break</span><span style="color:#D4D4D4"><br><br></span><span style="color:#D4D4D4">    </span><span style="color:#C586C0">case</span><span style="color:#D4D4D4"> </span><span style="color:#CE9178">&#x27;-&#x27;</span><span style="color:#D4D4D4">:</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#8CDCFE">result</span><span style="color:#D4D4D4"> = </span><span style="color:#DCDCAA">sub</span><span style="color:#D45DBA">(</span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">b</span><span style="color:#D45DBA">)</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#DCDCAA">print</span><span style="color:#D45DBA">(</span><span style="color:#CE9178">&quot;Result of {:,} - {:,} = {:,}&quot;</span><span style="color:#D4D4D4">.</span><span style="color:#DCDCAA">format</span><span style="color:#1A9FFF">(</span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">b</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">result</span><span style="color:#1A9FFF">)</span><span style="color:#D45DBA">)</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#C586C0">break</span><span style="color:#D4D4D4"><br><br></span><span style="color:#D4D4D4">    </span><span style="color:#C586C0">case</span><span style="color:#D4D4D4"> </span><span style="color:#CE9178">&#x27;*&#x27;</span><span style="color:#D4D4D4">:</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#8CDCFE">result</span><span style="color:#D4D4D4"> = </span><span style="color:#DCDCAA">mul</span><span style="color:#D45DBA">(</span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">b</span><span style="color:#D45DBA">)</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#DCDCAA">print</span><span style="color:#D45DBA">(</span><span style="color:#CE9178">&quot;Result of {:,} * {:,} = {:,}&quot;</span><span style="color:#D4D4D4">.</span><span style="color:#DCDCAA">format</span><span style="color:#1A9FFF">(</span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">b</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">result</span><span style="color:#1A9FFF">)</span><span style="color:#D45DBA">)</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#C586C0">break</span><span style="color:#D4D4D4"><br><br></span><span style="color:#D4D4D4">    </span><span style="color:#C586C0">case</span><span style="color:#D4D4D4"> </span><span style="color:#CE9178">&#x27;/&#x27;</span><span style="color:#D4D4D4">:</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#8CDCFE">result</span><span style="color:#D4D4D4"> = </span><span style="color:#DCDCAA">floordiv</span><span style="color:#D45DBA">(</span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">b</span><span style="color:#D45DBA">)</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#DCDCAA">print</span><span style="color:#D45DBA">(</span><span style="color:#CE9178">&quot;Result of {:,} / {:,} = {}&quot;</span><span style="color:#D4D4D4">.</span><span style="color:#DCDCAA">format</span><span style="color:#1A9FFF">(</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">            </span><span style="color:#8CDCFE">a</span><span style="color:#D4D4D4">, </span><span style="color:#8CDCFE">b</span><span style="color:#D4D4D4">,</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">            </span><span style="color:#8CDCFE">result</span><span style="color:#D4D4D4"> </span><span style="color:#307CD6">is</span><span style="color:#D4D4D4"> </span><span style="color:#307CD6">not</span><span style="color:#D4D4D4"> </span><span style="color:#307CD6">none</span><span style="color:#D4D4D4"> ? </span><span style="color:#DCDCAA">format</span><span style="color:#FFD705">(</span><span style="color:#8CDCFE">result</span><span style="color:#D4D4D4">, </span><span style="color:#CE9178">&#x27;,&#x27;</span><span style="color:#FFD705">)</span><span style="color:#D4D4D4"> : </span><span style="color:#CE9178">&quot;Cannot be divided by 0&quot;</span><span style="color:#1A9FFF">)</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#D45DBA">)</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#C586C0">break</span><span style="color:#D4D4D4"><br><br></span><span style="color:#D4D4D4">    </span><span style="color:#C586C0">default</span><span style="color:#D4D4D4">:</span><span style="color:#D4D4D4"><br></span><span style="color:#D4D4D4">        </span><span style="color:#DCDCAA">print</span><span style="color:#D45DBA">(</span><span style="color:#CE9178">&quot;Unknown operation&quot;</span><span style="color:#D45DBA">)</span><span style="color:#D4D4D4"><br></span><span style="color:#FFD705">}</span></pre>
 
 ## Library Requirements 📓
-| No | Name              | Status                 |
-|:--:|:------------------|:----------------------:|
-| 1  | `argparse`        | **required**           |
-| 2  | `builtins`        | **required**           |
-| 3  | `cmath`           | **required**           |
-| 4  | `collections.abc` | **required**           |
-| 5  | `difflib`         | **required**           |
-| 6  | `functools`       | **required**           |
-| 7  | `html`            | **required**           |
-| 8  | `importlib`       | **required**           |
-| 9  | `inspect`         | **required**           |
-| 10 | `io`              | **required**           |
-| 11 | `itertools`       | **required**           |
-| 12 | `json`            | **required**           |
-| 13 | `operator`        | **required**           |
-| 14 | `os`              | **required**           |
-| 15 | `pkgutil`         | **required**           |
-| 16 | `re`              | **required**           |
-| 17 | `site`            | **required**           |
-| 18 | `subprocess`      | **required**           |
-| 19 | `sys`             | **required**           |
-| 20 | `types`           | **required**           |
-| 21 | `typing`          | **required**           |
-| 22 | `unicodedata`     | **required**           |
-| 1  | `ast`             | **required (library)** |
-| 2  | `math`            | **required (library)** |
-| 3  | `msvcrt`          | **required (library)** |
-| 4  | `pprint`          | **required (library)** |
-| 5  | `shutil`          | **required (library)** |
-| 6  | `signal`          | **required (library)** |
-| 7  | `stat`            | **required (library)** |
-| 8  | `termios`         | **required (library)** |
-| 9  | `time`            | **required (library)** |
-| 10 | `tty`             | **required (library)** |
-| 1  | `_colorize`       | **optional**           |
-| 2  | `beartype`        | **optional**           |
-| 3  | `ctypes`          | **optional**           |
-| 4  | `numpy`           | **optional**           |
-| 5  | `prompt_toolkit`  | **optional**           |
-| 6  | `Pygments`        | **optional**           |
-| 7  | `readline`        | **optional**           |
-| 8  | `threading`       | **optional**           |
-| 9  | `tkinter`         | **optional**           |
-| 10 | `IPython`         | **optional**           |
+| No | Name              | Status             |
+|:--:|:------------------|:------------------:|
+| 1  | `argparse`        | **required**       |
+| 2  | `builtins`        | **required**       |
+| 3  | `cmath`           | **required**       |
+| 4  | `collections.abc` | **required**       |
+| 5  | `difflib`         | **required**       |
+| 6  | `functools`       | **required**       |
+| 7  | `html`            | **required**       |
+| 8  | `importlib`       | **required**       |
+| 9  | `inspect`         | **required**       |
+| 10 | `io`              | **required**       |
+| 11 | `itertools`       | **required**       |
+| 12 | `json`            | **required**       |
+| 13 | `operator`        | **required**       |
+| 14 | `os`              | **required**       |
+| 15 | `pkgutil`         | **required**       |
+| 16 | `re`              | **required**       |
+| 17 | `site`            | **required**       |
+| 18 | `subprocess`      | **required**       |
+| 19 | `sys`             | **required**       |
+| 20 | `time`            | **required**       |
+| 21 | `types`           | **required**       |
+| 22 | `typing`          | **required**       |
+| 23 | `unicodedata`     | **required**       |
+| 1  | `ast`             | **required (lib)** |
+| 2  | `math`            | **required (lib)** |
+| 3  | `msvcrt`          | **required (lib)** |
+| 4  | `pprint`          | **required (lib)** |
+| 5  | `select`          | **required (lib)** |
+| 6  | `shutil`          | **required (lib)** |
+| 7  | `signal`          | **required (lib)** |
+| 8  | `stat`            | **required (lib)** |
+| 9  | `termios`         | **required (lib)** |
+| 10 | `tty`             | **required (lib)** |
+| 1  | `beartype`        | **optional**       |
+| 2  | `ctypes`          | **optional**       |
+| 3  | `numpy`           | **optional**       |
+| 4  | `prompt_toolkit`  | **optional**       |
+| 5  | `Pygments`        | **optional**       |
+| 6  | `readline`        | **optional**       |
+| 7  | `threading`       | **optional**       |
+| 8  | `tkinter`         | **optional**       |
+| 9  | `IPython`         | **optional**       |
 
 ### Status Explanation
 - **required**: Required by PyScript entirely.
-- **required (library)**: Required by PyScript optional library. PyScript is not affected, unless you import it.
+- **required (lib)**: Required by PyScript optional library. PyScript is not affected, unless you import it.
 - **optional**: Not required, but if it is present, some features can be used without issue.
 
 ## Highlights 🎨

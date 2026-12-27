@@ -1,5 +1,6 @@
 from .bases import Pys
 from .constants import NO_COLOR
+from .utils.ansi import acolor
 from .utils.string import indent
 
 from typing import TYPE_CHECKING
@@ -38,13 +39,13 @@ class PysTraceback(Pys):
         colored = not (context.flags & NO_COLOR)
 
         if colored:
-            # circular import problem solved
-            from .mapping import GET_ACOLOR
-            reset = GET_ACOLOR('reset')
-            magenta = GET_ACOLOR('magenta')
-            bmagenta = GET_ACOLOR('bold-magenta')
+            reset = acolor('reset')
+            bred = acolor('red', style='bold')
+            magenta = acolor('magenta')
+            bmagenta = acolor('magenta', style='bold')
         else:
             reset = ''
+            bred = ''
             magenta = ''
             bmagenta = ''
 
@@ -56,9 +57,9 @@ class PysTraceback(Pys):
 
             frames.append(
                 f'  File {magenta}"{position.file.name}"{reset}' +
-                ('' if is_positionless      else f', line {magenta}{position.start_line}{reset}') + 
+                ('' if is_positionless else f', line {magenta}{position.start_line}{reset}') +
                 ('' if context_name is None else f', in {magenta}{context_name}{reset}') +
-                ('' if is_positionless      else f'\n{indent(position.format_error_arrow(colored), 4)}')
+                ('' if is_positionless else f'\n{indent(position.format_error_arrow(colored), 4)}')
             )
 
             position = context.parent_entry_position
@@ -71,12 +72,10 @@ class PysTraceback(Pys):
         for frame in reversed(frames):
             if frame == last_frame:
                 found_duplicated_frame += 1
-
             else:
                 if found_duplicated_frame > 0:
                     strings_traceback += f'  [Previous line repeated {found_duplicated_frame} more times]\n'
                     found_duplicated_frame = 0
-
                 strings_traceback += frame + '\n'
                 last_frame = frame
 
@@ -85,23 +84,27 @@ class PysTraceback(Pys):
 
         result = f'Traceback (most recent call last):\n{strings_traceback}'
 
-        if isinstance(self.exception, type):
-            result += f'{bmagenta}{self.exception.__name__}{reset}'
+        try:
+            if isinstance(self.exception, type):
+                exception_message = f'{bmagenta}{self.exception.__name__}{reset}'
+            else:
+                exception_message = f'{bmagenta}{type(self.exception).__name__}{reset}'
+                message = str(self.exception)
+                if message:
+                    exception_message += f': {magenta}{message}{reset}'
+        except:
+            result += f'{bred}<unprintable exception>{reset}'
         else:
-            message = str(self.exception)
-            result += f'{bmagenta}{type(self.exception).__name__}{reset}'
-            if message:
-                result += f': {magenta}{message}{reset}'
+            result += exception_message
 
-        return (
-            (
-                f'{self.primary.string_traceback()}\n\n' + (
-                    "The above exception was the direct cause of the following exception"
-                    if self.implicit else
-                    "During handling of the above exception, another exception occurred"
-                ) + f':\n\n{result}'
-            ) if self.primary else result
-        )
+        if self.primary:
+            return f'{self.primary.string_traceback()}\n\n' + (
+                "The above exception was the direct cause of the following exception"
+                if self.implicit else
+                "During handling of the above exception, another exception occurred"
+            ) + f':\n\n{result}'
+
+        return result
 
 class PysSignal(Pys, BaseException):
 

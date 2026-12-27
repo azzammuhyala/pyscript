@@ -8,7 +8,7 @@ from .exceptions import PysTraceback
 from .mapping import ESCAPE_CHARACTERS_MAP, BASE_INTEGER_LITERAL, ESCAPE_LITERAL_LENGTH
 from .position import PysPosition
 from .token import TOKENS, PysToken
-from .utils.debug import custom_print
+from .utils.debug import pys_print
 from .utils.decorators import typecheck
 from .utils.string import indent
 
@@ -43,7 +43,7 @@ class PysLexer(Pys):
 
         self.update_current_character()
 
-        while self.read_more():
+        while self.is_processing():
             current_character = self.current_character
 
             if current_character == '\n':
@@ -175,14 +175,17 @@ class PysLexer(Pys):
             self.index -= amount
             self.update_current_character()
 
-    def read_more(self) -> bool:
+    def is_highlight(self) -> bool:
+        return self.parser_flags & LEXER_HIGHLIGHT
+
+    def is_processing(self) -> bool:
         return self.current_character is not None and self.error is None
 
     def character_in(self, characters: str) -> bool:
-        return self.read_more() and self.current_character in characters
+        return self.is_processing() and self.current_character in characters
 
     def character_are(self, string_method: str, *args, **kwargs) -> bool:
-        return self.read_more() and getattr(self.current_character, string_method)(*args, **kwargs)
+        return self.is_processing() and getattr(self.current_character, string_method)(*args, **kwargs)
 
     def add_token(self, type: int, start: int | None = None, value: Any = None) -> None:
         if self.error is None and self.tokens is not None:
@@ -202,29 +205,27 @@ class PysLexer(Pys):
             )
 
     def warning(self, message: str) -> None:
-        if not (self.flags & NO_WARNING or self.parser_flags & LEXER_HIGHLIGHT):
-            custom_print(message, file=sys.stderr)
+        if not (self.flags & NO_WARNING or self.is_highlight()):
+            pys_print(message, file=sys.stderr)
 
-    def throw(self, start: int, end: int, message: str, add_token: bool = True) -> None:
-        if self.error is None:
+    def throw(self, start: int, end: int, message: str, add_none_token: bool = True) -> None:
+        if self.is_highlight():
+            if add_none_token:
+                self.add_token(TOKENS['NONE'], start)
 
-            if self.parser_flags & LEXER_HIGHLIGHT:
-                if add_token:
-                    self.add_token(TOKENS['NONE'], start)
-
-            else:
-                self.current_character = None
-                self.tokens = None
-                self.error = PysTraceback(
-                    SyntaxError(message),
-                    PysContext(
-                        file=self.file,
-                        flags=self.flags,
-                        parent=self.context_parent,
-                        parent_entry_position=self.context_parent_entry_position
-                    ),
-                    PysPosition(self.file, start, end)
-                )
+        elif self.error is None:
+            self.current_character = None
+            self.tokens = None
+            self.error = PysTraceback(
+                SyntaxError(message),
+                PysContext(
+                    file=self.file,
+                    flags=self.flags,
+                    parent=self.context_parent,
+                    parent_entry_position=self.context_parent_entry_position
+                ),
+                PysPosition(self.file, start, end)
+            )
 
     def make_back_slash(self) -> None:
         self.advance()
@@ -259,7 +260,6 @@ class PysLexer(Pys):
 
         is_scientific = False
         is_complex = False
-        is_underscore = False
 
         while self.character_in('0123456789'):
             number += self.current_character
@@ -326,23 +326,8 @@ class PysLexer(Pys):
             is_complex = True
             self.advance()
 
-        if self.parser_flags & LEXER_HIGHLIGHT:
-
-            if format is float:
-                func = lambda : float(number)
-                result = number
-            elif format is str:
-                func = lambda : int(number, base)
-                result = f'0{character_base}{number}'
-            elif format is int:
-                func = lambda : int(number)
-                result = number
-
-            if is_complex:
-                func = lambda : complex(0, func())
-                result = f'{result}j'
-
-            self.add_token(TOKENS['NUMBER'], start, (result, func))
+        if self.is_highlight():
+            self.add_token(TOKENS['NUMBER'], start)
             return
 
         try:
@@ -390,8 +375,8 @@ class PysLexer(Pys):
             count_b = prefix.count('b')
 
             if count_r <= 1 and count_b <= 1 and self.character_in('"\''):
-                is_raw = count_r == 1
                 is_bytes = count_b == 1
+                is_raw = count_r == 1
             else:
                 self.reverse(self.index - start)
                 self.make_identifier()
@@ -400,12 +385,10 @@ class PysLexer(Pys):
         string = ''
         prefix = self.current_character
         triple_prefix = prefix * 3
+        decoded_error_message = None
 
         def triple_quote():
             return self.file.text[self.index:self.index + 3] == triple_prefix
-
-        is_triple_quote = triple_quote()
-        decoded_error_message = None
 
         def decode_error(is_unicode_error, start, end, message):
             nonlocal decoded_error_message
@@ -415,6 +398,8 @@ class PysLexer(Pys):
                     if is_unicode_error else
                     f"codec can't decode bytes in position {start}-{end}: {message}"
                 )
+
+        is_triple_quote = triple_quote()
 
         if is_triple_quote:
             end = triple_quote
@@ -434,7 +419,7 @@ class PysLexer(Pys):
             self.advance()
             start_string = self.index
 
-        while self.read_more() and not end():
+        while self.is_processing() and not end():
 
             if self.current_character == '\\':
                 start_escape = self.index - start_string
@@ -504,7 +489,7 @@ class PysLexer(Pys):
 
                         self.advance()
 
-                        while self.read_more() and self.current_character != '}':
+                        while self.is_processing() and self.current_character != '}':
                             escape += self.current_character
                             self.advance()
 
@@ -526,7 +511,7 @@ class PysLexer(Pys):
                             )
 
                     else:
-                        if not self.read_more():
+                        if not self.is_processing():
                             string += '\\'
                             break
 
@@ -551,31 +536,29 @@ class PysLexer(Pys):
             self.throw(
                 start, start_string,
                 "unterminated bytes literal" if is_bytes else "unterminated string literal",
-                add_token=False
+                add_none_token=False
             )
+            return
 
-        else:
+        self.advance()
+
+        if is_triple_quote:
             self.advance()
-            if is_triple_quote:
-                self.advance()
-                self.advance()
+            self.advance()
 
-            if decoded_error_message is not None:
-                self.throw(start, self.index, decoded_error_message, add_token=False)
+        if decoded_error_message is not None:
+            self.throw(start, self.index, decoded_error_message, add_none_token=False)
+            return
 
-            elif self.parser_flags & LEXER_HIGHLIGHT:
-                self.add_token(
-                    TOKENS['STRING'],
-                    start,
-                    (string, (lambda : string.encode('latin-1')) if is_bytes else lambda : string)
-                )
-                return
+        elif self.is_highlight():
+            self.add_token(TOKENS['STRING'], start)
+            return
 
-            elif is_bytes:
-                try:
-                    string = string.encode('latin-1')
-                except UnicodeEncodeError:
-                    self.throw(start, self.index, "bytes can only contain ASCII literal characters", add_token=False)
+        elif is_bytes:
+            try:
+                string = string.encode('latin-1')
+            except UnicodeEncodeError:
+                self.throw(start, self.index, "bytes can only contain ASCII literal characters", add_none_token=False)
 
         self.add_token(TOKENS['STRING'], start, string)
 
@@ -587,7 +570,7 @@ class PysLexer(Pys):
             identifier = True
             self.advance()
 
-            while self.read_more() and self.current_character != '\n' and self.character_are('isspace'):
+            while self.is_processing() and self.current_character != '\n' and self.character_are('isspace'):
                 self.advance()
 
             if not self.character_are('isidentifier'):
@@ -597,14 +580,13 @@ class PysLexer(Pys):
 
         name = ''
 
-        while self.read_more() and (name + self.current_character).isidentifier():
+        while self.is_processing() and (name + self.current_character).isidentifier():
             name += self.current_character
             self.advance()
 
         self.add_token(
             TOKENS['KEYWORD'] if not identifier and is_keyword(name) else TOKENS['IDENTIFIER'],
-            start,
-            intern_object(name)
+            start, intern_object(name)
         )
 
     def make_plus(self) -> None:
@@ -872,18 +854,18 @@ class PysLexer(Pys):
         self.add_token(type, start)
 
     def make_comment(self) -> None:
-        if self.parser_flags & LEXER_HIGHLIGHT:
+        if self.is_highlight():
             start = self.index
             comment = ''
 
             self.advance()
-            while self.read_more() and self.current_character != '\n':
+            while self.is_processing() and self.current_character != '\n':
                 comment += self.current_character
                 self.advance()
 
             self.add_token(TOKENS['COMMENT'], start, comment)
+            return
 
-        else:
+        self.advance()
+        while self.is_processing() and self.current_character != '\n':
             self.advance()
-            while self.read_more() and self.current_character != '\n':
-                self.advance()

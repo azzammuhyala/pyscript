@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING, Any, Callable, Iterable, Literal
+from typing import TYPE_CHECKING, Any, Callable, Literal
 
 if TYPE_CHECKING:
     from .core.buffer import PysFileBuffer
@@ -8,10 +8,10 @@ if TYPE_CHECKING:
     from .core.position import PysPosition
     from .core.results import PysExecuteResult
     from .core.symtab import PysSymbolTable
+    from .core.typedefs import CanNormToStr, ForBuffer, Namespace, ExitCode
     from .core.version import PysVersionInfo
 
-    from io import IOBase
-    from types import BuiltinMethodType, ModuleType
+    from types import ModuleType
 
 from . import core as core
 from .core.highlight import (
@@ -44,7 +44,7 @@ version: str
 version_info: PysVersionInfo
 
 def pys_highlight(
-    source: str | bytes | bytearray | Iterable | BuiltinMethodType | IOBase | PysFileBuffer,
+    source: ForBuffer,
     formatter: Callable[[str, PysPosition, str], str] | None = None,
     max_bracket_level: int = 3
 ) -> str: ...
@@ -60,29 +60,29 @@ def pys_runner(
 ) -> PysExecuteResult: ...
 
 def pys_exec(
-    source: str | bytes | bytearray | Iterable | BuiltinMethodType | IOBase | PysFileBuffer,
-    globals: dict[str, Any] | PysSymbolTable | PysUndefined | None = None,
+    source: ForBuffer,
+    globals: Namespace = None,
     flags: int = DEFAULT,
     parser_flags: int = DEFAULT
 ) -> None | PysExecuteResult: ...
 
 def pys_eval(
-    source: str | bytes | bytearray | Iterable | BuiltinMethodType | IOBase | PysFileBuffer,
-    globals: dict[str, Any] | PysSymbolTable | PysUndefined | None = None,
+    source: ForBuffer,
+    globals: Namespace = None,
     flags: int = DEFAULT,
     parser_flags: int = DEFAULT
 ) -> Any | PysExecuteResult: ...
 
 def pys_require(
-    name: str | bytes,
+    name: CanNormToStr,
     flags: int = DEFAULT
 ) -> ModuleType | Any: ...
 
 def pys_shell(
-    globals: dict[str, Any] | PysSymbolTable | PysUndefined | None = None,
+    globals: Namespace = None,
     flags: int = DEFAULT,
     parser_flags: int = DEFAULT
-) -> int | Any: ...
+) -> ExitCode: ...
 
 __version__: str
 __date__: str

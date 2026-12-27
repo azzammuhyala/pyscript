@@ -7,15 +7,15 @@ from re import match as match_regex
 from types import NotImplementedType
 from typing import Any
 
-__version__ = '1.16.1'
-__date__ = '15 December 2026, 19:30 UTC+7'
+__version__ = '1.17.0.dev1'
+__date__ = '27 December 2026, 15:00 UTC+7'
 __author__ = ('AzzamMuhyala',)
 
 version = pys_sys.version = f'{__version__} ({__date__})'
 
-@singleton
 @immutable
 @uninheritable
+@singleton
 class PysVersionInfo(Pys, tuple):
 
     __slots__ = ()

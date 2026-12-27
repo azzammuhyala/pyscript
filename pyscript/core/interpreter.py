@@ -1,7 +1,7 @@
 # Tree-Walk Interpreter
 
 from .constants import DEBUG
-from .cache import PysUndefined, undefined
+from .cache import undefined, PysUndefined
 from .checks import is_sequence, is_equal, is_public_attribute
 from .context import PysContext, PysClassContext
 from .exceptions import PysTraceback
@@ -13,8 +13,7 @@ from .pystypes import PysFunction
 from .results import PysRunTimeResult
 from .symtab import PysClassSymbolTable, find_closest
 from .token import TOKENS
-from .utils.debug import get_traceback_info
-from .utils.generic import getattribute, dget, dkeys, is_object_of
+from .utils.generic import getattribute, dget, dkeys, traceback_args, is_object_of
 from .utils.similarity import get_closest
 
 from collections.abc import Iterable
@@ -798,7 +797,7 @@ def visit_WithNode(node: PysWithNode, context: PysContext) -> PysRunTimeResult:
         result._position = ncontext_position
         with result:
             handle_call(exit, context, ncontext_position)
-            if exit(*get_traceback_info(error)):
+            if exit(*traceback_args(error)):
                 failure(None)
                 error = None
 

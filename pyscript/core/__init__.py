@@ -28,6 +28,7 @@ from . import (
     symtab,
     token,
     utils,
+    typedefs,
     version
 )
 
@@ -57,5 +58,6 @@ __all__ = (
     'symtab',
     'token',
     'utils',
+    'typedefs',
     'version'
 )

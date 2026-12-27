@@ -1,12 +1,11 @@
 from .bases import Pys
+from .typedefs import ForBuffer
 from .utils.decorators import immutable
 from .utils.generic import setimuattr
 from .utils.path import normpath
 from .utils.string import normstr
 
 from io import IOBase
-from types import BuiltinMethodType
-from typing import Iterable
 
 @immutable
 class PysBuffer(Pys):
@@ -16,11 +15,7 @@ class PysFileBuffer(PysBuffer):
 
     __slots__ = ('text', 'name')
 
-    def __new__(
-        cls,
-        text: 'str | bytes | bytearray | Iterable | BuiltinMethodType | IOBase | PysFileBuffer',
-        name: str | bytes | None = None
-    ) -> 'PysFileBuffer':
+    def __new__(cls, text: ForBuffer, name: str | None = None) -> 'PysFileBuffer':
 
         if isinstance(text, PysFileBuffer):
             return text

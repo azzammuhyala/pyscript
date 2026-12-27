@@ -5,7 +5,9 @@ from .context import PysContext
 from .exceptions import PysTraceback, PysSignal
 from .nodes import PysNode
 from .position import PysPosition
-from .utils.debug import print_traceback, get_traceback_info
+from .typedefs import ExitCode
+from .utils.debug import print_traceback
+from .utils.generic import traceback_args
 
 from types import TracebackType
 from typing import Any, Literal
@@ -124,7 +126,7 @@ class PysRunTimeResult(PysResult):
         exc_tb: TracebackType | None
     ) -> Literal[True]:
         # return
-        # ^^^^^^  <--- debug only
+        # ^^^^^^  <--- NOTE: debugging only
 
         if exc_type is not None:
 
@@ -162,7 +164,7 @@ class PysExecuteResult(PysResult):
 
     # --- HANDLE EXECUTE ---
 
-    def end_process(self) -> tuple[int | Any, bool]:
+    def end_process(self) -> tuple[ExitCode, bool]:
         result = PysRunTimeResult()
 
         result._context = context = self.context
@@ -178,12 +180,12 @@ class PysExecuteResult(PysResult):
                     # circular import problem solved
                     from .handlers import handle_call
                     handle_call(excepthook, context, position)
-                    excepthook(*get_traceback_info(self.error))
+                    excepthook(*traceback_args(self.error))
                 return 1, False
 
         if result.should_return():
             if result.error:
-                print_traceback(*get_traceback_info(result.error))
+                print_traceback(*traceback_args(result.error))
             return 1, False
 
         return 0, False

@@ -1,9 +1,16 @@
+from ..typedefs import ExcType, ExcValue
+
+from importlib import import_module
 from inspect import currentframe
-from types import FrameType, UnionType
-from typing import Any, Sequence
+from subprocess import run
+from types import FrameType, ModuleType, UnionType
+from typing import TYPE_CHECKING, Any, Sequence
 
 import os
 import sys
+
+if TYPE_CHECKING:
+    from ..exceptions import PysTraceback
 
 getattribute = object.__getattribute__
 setimuattr = object.__setattr__
@@ -17,7 +24,6 @@ dcontains = dict.__contains__
 dgetitem = dict.__getitem__
 dsetitem = dict.__setitem__
 ddelitem = dict.__delitem__
-dclear = dict.clear
 dget = dict.get
 dkeys = dict.keys
 ditems = dict.items
@@ -26,6 +32,74 @@ if sys.version_info >= (3, 15):
     dfrozen = frozendict
 else:
     from types import MappingProxyType as dfrozen
+
+def boundary(value: Any, min_value: Any, max_value: Any) -> Any:
+    return max(min_value, min(max_value, value))
+
+def can_colorize() -> bool:
+    if is_environ('NO_COLOR'):
+        return False
+    elif is_environ('FORCE_COLOR'):
+        return True
+    elif get_environ('TERM') == 'dumb':
+        return False
+
+    elif not hasattr(sys.stdout, 'fileno'):
+        return False
+
+    elif sys.platform == 'win32':
+        try:
+            import nt
+            if not nt._supports_virtual_terminal():
+                return False
+        except:
+            pass
+
+    try:
+        return os.isatty(sys.stdout.fileno())
+    except:
+        pass
+
+    return hasattr(sys.stdout, 'isatty') and sys.stdout.isatty()
+
+USE_NOTEBOOK = False
+
+try:
+    from IPython import get_ipython  # type: ignore
+    if type(get_ipython()).__name__ in (
+        'ZMQInteractiveShell',     # Jupyter Notebook / Lab
+        'Shell',                   # Google Colab
+        'TerminalInteractiveShell' # IPython Terminal
+    ):
+        from IPython.display import clear_output  # type: ignore
+        def clear_shell() -> None:
+            clear_output()
+        USE_NOTEBOOK = True
+except:
+    pass
+
+if USE_NOTEBOOK:
+    pass
+elif sys.platform == 'win32':
+    def clear_shell() -> None:
+        run('cls', shell=True)
+else:
+    def clear_shell() -> None:
+        run('clear', shell=True)
+
+def try_import(name: str) -> ModuleType | None:
+    try:
+        return import_module(name)
+    except:
+        pass
+
+def traceback_args(traceback: 'PysTraceback | None') -> tuple[ExcType, ExcValue, 'PysTraceback'] | \
+                                                        tuple[None, None, None]:
+    return (None, None, None) if traceback is None else (
+        (exception, None, traceback)
+        if isinstance(exception := traceback.exception, type) else
+        (type(exception), exception, traceback)
+    )
 
 def get_frame(deep: int = 0) -> FrameType | None:
     deep += 1
@@ -48,20 +122,16 @@ def get_sequence(object: Sequence, key: Any, default: Any = None) -> Any:
     except LookupError:
         return default
 
-def boundary(value: Any, min_value: Any, max_value: Any) -> Any:
-    return max(min_value, min(max_value, value))
-
-def save_get_environ(key: str, default: str | None = None) -> str | None:
+def get_environ(key: str, default: str | None = None) -> str | None:
+    if sys.flags.ignore_environment:
+        return default
     try:
         return os.environ.get(key, default)
     except:
         return default
 
-def is_environ(key: str) -> bool | None:
-    try:
-        return os.environ.get(key) is not None
-    except:
-        return None
+def is_environ(key: str) -> bool:
+    return get_environ(key) is not None
 
 def is_object_of(obj: object | type, class_or_tuple: type | UnionType | tuple[type | UnionType, ...]) -> bool:
 

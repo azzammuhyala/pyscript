@@ -1,6 +1,6 @@
 from .bases import Pys
 from .checks import is_equal
-from .cache import PysUndefined, undefined
+from .cache import undefined, PysUndefined
 from .mapping import GET_BINARY_FUNCTION
 from .token import TOKENS
 from .utils.generic import dcontains, dgetitem, dsetitem, ddelitem, dget, dkeys
@@ -55,7 +55,7 @@ class PysSymbolTable(Pys):
         if not dcontains(symbols, name):
             return (
                 parent.remove(name)
-                if name in self.globals and (parent := self.parent) else 
+                if name in self.globals and (parent := self.parent) else
                 False
             )
 

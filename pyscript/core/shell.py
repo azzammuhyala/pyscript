@@ -3,11 +3,12 @@ from .cache import pys_sys
 from .constants import GLOBAL_HISTORY_PATH, ENV_PYSCRIPT_HISTORY_PATH, ENV_PYSCRIPT_HISTORY_LIMIT
 from .exceptions import PysSignal
 from .mapping import BRACKETS_MAP
-from .utils.debug import custom_print, print_traceback
+from .utils.debug import pys_print, print_traceback
 from .utils.decorators import singleton
-from .utils.generic import save_get_environ
+from .utils.generic import try_import, get_environ
 from .utils.path import normpath
 
+from time import monotonic
 from typing import Literal
 
 import sys
@@ -129,15 +130,12 @@ class PysIncompleteHandler(Pys):
 
 class PysLineShell(PysIncompleteHandler):
 
-    def __init__(self, ps1: str = '>>> ', ps2: str = '... ', colored: bool = True) -> None:
+    def __init__(self, ps1: str = '>>> ', ps2: str = '... ', *args, **kwargs) -> None:
         super().__init__()
-        self._colored = colored
         self.ps1 = ps1
         self.ps2 = ps2
 
-    @property
-    def colored(self):
-        return self._colored
+        try_import('readline')
 
     def _process_command(self, text: str) -> Literal[-1, 0, 1] | None:
         if text == '/exit':
@@ -152,7 +150,7 @@ class PysLineShell(PysIncompleteHandler):
             except:
                 try:
                     exc_type, exc_value, exc_tb = sys.exc_info()
-                    custom_print('An exception occurred while calling sys.clearhook function:', file=sys.stderr)
+                    pys_print('An exception occurred while calling sys.clearhook function:', file=sys.stderr)
                     if exc_type is PysSignal and (exc_tb := exc_value.result.error) is not None:
                         print_traceback(None, None, exc_tb)
                     else:
@@ -191,7 +189,7 @@ class PysClassicLineShell(PysLineShell):
 
                 except (MemoryError, UnicodeDecodeError):
                     self.reset()
-                    custom_print("InputError", file=sys.stderr)
+                    pys_print("InputError", file=sys.stderr)
                     continue
 
                 self._process_line(text)
@@ -207,14 +205,14 @@ class PysClassicLineShell(PysLineShell):
 try:
     from prompt_toolkit.formatted_text import ANSI
     from prompt_toolkit.history import History
-    from prompt_toolkit.layout.processors import TabsProcessor
     from prompt_toolkit.key_binding import KeyBindings
+    from prompt_toolkit.layout.processors import TabsProcessor
     from prompt_toolkit.lexers import PygmentsLexer
     from prompt_toolkit.output.color_depth import ColorDepth
     from prompt_toolkit.shortcuts.prompt import PromptSession
     from prompt_toolkit.styles.pygments import style_from_pygments_cls
 
-    HISTORY_PATH = save_get_environ(ENV_PYSCRIPT_HISTORY_PATH, GLOBAL_HISTORY_PATH)
+    HISTORY_PATH = get_environ(ENV_PYSCRIPT_HISTORY_PATH, GLOBAL_HISTORY_PATH)
     if HISTORY_PATH and HISTORY_PATH != '<none>':
         HISTORY_PATH = normpath(HISTORY_PATH)
         USE_FILE_HISTORY = True
@@ -222,9 +220,8 @@ try:
         HISTORY_PATH = '<none>'
         USE_FILE_HISTORY = False
 
-    HISTORY_LIMIT = save_get_environ(ENV_PYSCRIPT_HISTORY_LIMIT, '1024')
     try:
-        HISTORY_LIMIT = max(int(HISTORY_LIMIT), -1)
+        HISTORY_LIMIT = max(int(get_environ(ENV_PYSCRIPT_HISTORY_LIMIT, '1024')), -1)
     except:
         HISTORY_LIMIT = 1024
 
@@ -306,15 +303,31 @@ try:
 
     class PysPromptToolkitLineShell(PysLineShell, PromptSession):
 
-        def __init__(self, ps1: str = '>>> ', ps2: str = '... ', colored: bool = True) -> None:
-            PysLineShell.__init__(self, ps1, ps2, colored)
+        def __init__(
+            self,
+            ps1: str = '>>> ',
+            ps2: str = '... ',
+            indent: int = 4,
+            colored: bool = True,
+            style: type | None = None
+        ) -> None:
+            self._colored = colored
+            PysLineShell.__init__(self, ps1, ps2)
 
+            last_time_input = 0.0
             key_bindings = KeyBindings()
 
+            def on_change(*args, **kwargs):
+                nonlocal last_time_input
+                last_time_input = monotonic()
+
             def newline_with_indent():
-                buffer = self.default_buffer
-                line = buffer.document.current_line_before_cursor
-                buffer.insert_text('\n' + line[:len(line) - len(line.lstrip())])
+                if monotonic() - last_time_input < 0.03:
+                    self.default_buffer.insert_text('\n')
+                else:
+                    buffer = self.default_buffer
+                    line = buffer.document.current_line_before_cursor
+                    buffer.insert_text('\n' + line[:len(line) - len(line.lstrip())])
 
             @key_bindings.add('tab', eager=True)
             def _(event):
@@ -380,31 +393,34 @@ try:
 
                 newline_with_indent()
 
-            other_keyword = {}
+            prompt_session_kwargs = {}
 
-            if colored:
+            if self._colored:
                 # circular import problem solved
                 from .highlight import PYGMENTS, PygmentsPyScriptStyle, PygmentsPyScriptShellLexer
 
                 if PYGMENTS:
-                    other_keyword.update({
-                        'lexer': PygmentsLexer(PygmentsPyScriptShellLexer),
-                        'style': style_from_pygments_cls(PygmentsPyScriptStyle)
-                    })
+                    try:
+                        prompt_session_kwargs.update({
+                            'lexer': PygmentsLexer(PygmentsPyScriptShellLexer, sync_from_start=False),
+                            'style': style_from_pygments_cls(PygmentsPyScriptStyle if style is None else style)
+                        })
+                    except:
+                        pass
 
             else:
-                other_keyword.update({
-                    'color_depth': ColorDepth.DEPTH_1_BIT
-                })
+                prompt_session_kwargs.update({'color_depth': ColorDepth.DEPTH_1_BIT})
 
             PromptSession.__init__(
                 self,
-                input_processors=[TabsProcessor(tabstop=4)],
+                input_processors=[TabsProcessor(tabstop=indent, char1='\u2502', char2=' ')],
                 key_bindings=key_bindings,
                 prompt_continuation=lambda width, line_number, is_soft_wrap: self._ps2,
                 history=get_history(),
-                **other_keyword
+                **prompt_session_kwargs
             )
+
+            self.default_buffer.on_text_changed.add_handler(on_change)
 
         def prompt(self) -> str | Literal[0, 1]:
             self.reset()
@@ -430,7 +446,7 @@ try:
 
                     except (MemoryError, UnicodeDecodeError):
                         self.reset()
-                        custom_print("InputError", file=sys.stderr)
+                        pys_print("InputError", file=sys.stderr)
 
             finally:
                 self.reset()
