@@ -1,22 +1,22 @@
 {
-    "Keyword - __debug__": {
+    "Constant - __debug__": {
         "prefix": "__debug__",
         "body": "__debug__",
         "description": "flag DEBUG, -d, or -O activated"
     },
-    "Keyword - False": {
+    "Constant - False": {
         "prefix": "False",
         "body": "False"
     },
-    "Keyword - None": {
+    "Constant - None": {
         "prefix": "None",
         "body": "None"
     },
-    "Keyword - True": {
+    "Constant - True": {
         "prefix": "True",
         "body": "True"
     },
-    "Keyword - and": {
+    "Operator - and": {
         "prefix": "and",
         "body": "and"
     },
@@ -128,7 +128,7 @@
         "prefix": "extends",
         "body": "extends ${0:OtherClass}"
     },
-    "Keyword - false": {
+    "Constant - false": {
         "prefix": "false",
         "body": "false",
         "description": "same as False"
@@ -186,15 +186,15 @@
         "prefix": "import",
         "body": "import ${0:moduleName}"
     },
-    "Keyword - in": {
+    "Operator - in": {
         "prefix": "in",
         "body": "in"
     },
-    "Keyword - instanceof": {
+    "Operator - instanceof": {
         "prefix": "instanceof",
         "body": "instanceof"
     },
-    "Keyword - is": {
+    "Operator - is": {
         "prefix": "is",
         "body": "is"
     },
@@ -207,39 +207,39 @@
             "}"
         ]
     },
-    "Keyword - nil": {
+    "Constant - nil": {
         "prefix": "nil",
         "body": "nil",
         "description": "same as None"
     },
-    "Keyword - none": {
+    "Constant - none": {
         "prefix": "none",
         "body": "none",
         "description": "same as None"
     },
-    "Keyword - null": {
+    "Constant - null": {
         "prefix": "null",
         "body": "null",
         "description": "same as None"
     },
-    "Keyword - not": {
+    "Operator - not": {
         "prefix": "not",
         "body": "not $0"
     },
-    "Keyword - true": {
+    "Constant - true": {
         "prefix": "true",
         "body": "true",
         "description": "same as True"
     },
-    "Keyword - typeof": {
+    "Operator - typeof": {
         "prefix": "typeof",
         "body": "typeof ${0:target}"
     },
-    "Keyword - of": {
+    "Operator - of": {
         "prefix": "of",
         "body": "of"
     },
-    "Keyword - or": {
+    "Operator - or": {
         "prefix": "or",
         "body": "or"
     },
@@ -631,7 +631,7 @@
         "body": "bool"
     },
     "Builtin - breakpoint": {
-        "prefix": "breakpoint",
+        "prefix": ["breakpoint", "bp"],
         "body": "breakpoint()"
     },
     "Builtin - bytearray": {
@@ -952,28 +952,98 @@
         "body": "zip($0)"
     },
 
-    "Suggesstion - forloop": {
-        "prefix": "fl",
-        "body": [
-            "for (i of range($1)) {",
-            "\t$0",
-            "}"
-        ]
-    },
-    "Suggesstion - foreach": {
-        "prefix": "fe",
-        "body": [
-            "for (item of ${1:iterableObject}) {",
-            "\t$0",
-            "}"
-        ]
-    },
-    "Suggesstion - lambda": {
+    "Snippet - lambda": {
         "prefix": "lambda",
         "body": "func(${1:parameter}) => ${0:returnValue}"
     },
-    "Suggesstion - future": {
+    "Snippet - ternary": {
+        "prefix": "ternary",
+        "body": "${1:condition} ? ${2:valid} : ${0:invalid}"
+    },
+    "Snippet - future": {
         "prefix": "future",
         "body": "from __future__ import ${0:futureName}"
+    },
+    "Snippet - forloop": {
+        "prefix": ["forloop", "fl"],
+        "body": [
+            "for (i of range($1)) {",
+            "\t${0:# code}",
+            "}"
+        ]
+    },
+    "Snippet - foreach": {
+        "prefix": ["foreach", "fe"],
+        "body": [
+            "for (item of ${1:iterableObject}) {",
+            "\t${0:# code}",
+            "}"
+        ]
+    },
+    "Snippet - fattr": {
+        "prefix": ["fattr", "fproperty"],
+        "body": [
+            "@property",
+            "func ${1:attributeName}(self) {",
+            "\t${2:# code}",
+            "}",
+            "",
+            "@${1:attributeName}.setter",
+            "func ${1:attributeName}(self, value) {",
+            "\t${3:# code}",
+            "}",
+            "",
+            "@${1:attributeName}.deleter",
+            "func ${1:attributeName}(self) {",
+            "\t${0:# code}",
+            "}"
+        ]
+    },
+    "Snippet - fget": {
+        "prefix": "fget",
+        "body": [
+            "@property",
+            "func ${1:attributeName}(self) {",
+            "\t${0:# code}",
+            "}"
+        ]
+    },
+    "Snippet - fset": {
+        "prefix": "fset",
+        "body": [
+            "@${1:attributeName}.setter",
+            "func ${1:attributeName}(self, value) {",
+            "\t${0:# code}",
+            "}"
+        ]
+    },
+    "Snippet - fdel": {
+        "prefix": "fdel",
+        "body": [
+            "@${1:attributeName}.deleter",
+            "func ${1:attributeName}(self) {",
+            "\t${0:# code}",
+            "}"
+        ]
+    },
+    "Snippet - fmain": {
+        "prefix": "fmain",
+        "body": [
+            "func main() {",
+            "\t${0:# code}",
+            "}",
+            "",
+            "if (__name__ == '__main__') {",
+            "\tmain()",
+            "}"
+        ]
+    },
+    "Snippet - gmain": {
+        "prefix": "gmain",
+        "body": [
+            "if (__name__ == '__main__') {",
+            "\t${0:# code}",
+            "}"
+        ]
     }
 }

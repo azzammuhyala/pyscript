@@ -42,8 +42,7 @@
                         "1": {"name": "punctuation.definition.string.end"}
                     },
                     "patterns": [
-                        {"include": "#string-escapes"},
-                        {"include": "#code-tags"}
+                        {"include": "#string-escapes"}
                     ]
                 },
                 {
@@ -75,8 +74,7 @@
                         "3": {"name": "invalid.illegal.unterminated-string"}
                     },
                     "patterns": [
-                        {"include": "#string-escapes"},
-                        {"include": "#code-tags"}
+                        {"include": "#string-escapes"}
                     ]
                 }
             ]
@@ -149,7 +147,7 @@
             "patterns": [
                 {
                     "name": "meta.class.definition",
-                    "match": "\\b(class)\\b\\s+(?!(?:__debug__|False|None|True|and|as|assert|break|case|catch|class|constructor|continue|default|del|delete|do|elif|else|elseif|except|extends|false|finally|for|from|func|function|global|if|import|in|instanceof|is|match|nil|none|null|not|true|typeof|of|or|raise|repeat|return|switch|throw|try|until|while|with)\\b)((?:\\$(?:[^\\S\\r\\n]*))?[a-zA-Z_][a-zA-Z0-9_]*)\\b",
+                    "match": "\\b(class)\\b\\s+(?!(?:constructor|instanceof|__debug__|function|continue|default|finally|extends|global|switch|elseif|assert|return|typeof|import|except|repeat|delete|match|break|class|false|while|False|raise|catch|throw|until|func|true|none|null|None|with|elif|case|True|from|else|try|del|for|nil|not|and|as|if|or|of|is|in|do)\\b)((?:\\$(?:[^\\S\\r\\n]*))?[a-zA-Z_][a-zA-Z0-9_]*)\\b",
                     "captures": {
                         "1": {"name": "constant.language"},
                         "2": {"name": "entity.name.type.class"}
@@ -157,7 +155,7 @@
                 },
                 {
                     "name": "meta.function.definition",
-                    "match": "\\b(func|function)\\b\\s+(?!(?:__debug__|False|None|True|and|as|assert|break|case|catch|class|constructor|continue|default|del|delete|do|elif|else|elseif|except|extends|false|finally|for|from|func|function|global|if|import|in|instanceof|is|match|nil|none|null|not|true|typeof|of|or|raise|repeat|return|switch|throw|try|until|while|with)\\b)((?:\\$(?:[^\\S\\r\\n]*))?[a-zA-Z_][a-zA-Z0-9_]*)\\b",
+                    "match": "\\b(function|func)\\b\\s+(?!(?:constructor|instanceof|__debug__|function|continue|default|finally|extends|global|switch|elseif|assert|return|typeof|import|except|repeat|delete|match|break|class|false|while|False|raise|catch|throw|until|func|true|none|null|None|with|elif|case|True|from|else|try|del|for|nil|not|and|as|if|or|of|is|in|do)\\b)((?:\\$(?:[^\\S\\r\\n]*))?[a-zA-Z_][a-zA-Z0-9_]*)\\b",
                     "captures": {
                         "1": {"name": "constant.language"},
                         "2": {"name": "entity.name.function"}
@@ -165,23 +163,23 @@
                 },
                 {
                     "name": "keyword.control",
-                    "match": "\\b(as|assert|break|case|catch|continue|default|del|delete|do|elif|else|elseif|except|finally|for|from|if|import|match|raise|repeat|return|switch|throw|try|until|while|with)\\b"
+                    "match": "\\b(continue|default|finally|switch|import|except|elseif|assert|return|repeat|delete|raise|match|catch|break|throw|until|while|with|elif|from|case|else|try|for|del|as|if|do)\\b"
                 },
                 {
                     "name": "constant.language",
-                    "match": "\\b(__debug__|False|None|True|and|class|constructor|extends|false|func|function|global|in|instanceof|is|not|nil|none|null|of|or|true|typeof)\\b"
+                    "match": "\\b(constructor|instanceof|__debug__|function|extends|global|typeof|False|class|false|none|func|null|true|None|True|nil|not|and|of|is|in|or)\\b"
                 },
                 {
                     "name": "entity.name.type",
-                    "match": "(?:\\$(?:[^\\S\\r\\n]*))?\\b(?:ArithmeticError|AssertionError|AttributeError|BaseException|BaseExceptionGroup|BlockingIOError|BrokenPipeError|BufferError|BytesWarning|ChildProcessError|ConnectionAbortedError|ConnectionError|ConnectionRefusedError|ConnectionResetError|DeprecationWarning|EOFError|EncodingWarning|EnvironmentError|Exception|ExceptionGroup|FileExistsError|FileNotFoundError|FloatingPointError|FutureWarning|GeneratorExit|IOError|ImportCycleError|ImportError|ImportWarning|IndexError|InterruptedError|IsADirectoryError|KeyError|KeyboardInterrupt|LookupError|MemoryError|ModuleNotFoundError|NameError|NotADirectoryError|NotImplementedError|OSError|OverflowError|PendingDeprecationWarning|PermissionError|ProcessLookupError|PythonFinalizationError|RecursionError|ReferenceError|ResourceWarning|RuntimeError|RuntimeWarning|StopAsyncIteration|StopIteration|SyntaxError|SyntaxWarning|SystemError|SystemExit|TimeoutError|TypeError|UnboundLocalError|UnicodeDecodeError|UnicodeEncodeError|UnicodeError|UnicodeTranslateError|UnicodeWarning|UserWarning|ValueError|Warning|WindowsError|ZeroDivisionError|bool|bytearray|bytes|classmethod|complex|dict|enumerate|filter|float|frozendict|frozenset|int|list|map|memoryview|object|property|range|reversed|set|slice|staticmethod|str|super|tuple|type|zip)\\b"
+                    "match": "(?:\\$(?:[^\\S\\r\\n]*))?\\b(?:PendingDeprecationWarning|PythonFinalizationError|ConnectionAbortedError|ConnectionRefusedError|UnicodeTranslateError|ConnectionResetError|NotImplementedError|ModuleNotFoundError|DeprecationWarning|FloatingPointError|ProcessLookupError|StopAsyncIteration|UnicodeEncodeError|UnicodeDecodeError|BaseExceptionGroup|NotADirectoryError|UnboundLocalError|FileNotFoundError|KeyboardInterrupt|ZeroDivisionError|IsADirectoryError|ChildProcessError|InterruptedError|EnvironmentError|ImportCycleError|ConnectionError|PermissionError|FileExistsError|BlockingIOError|ArithmeticError|ResourceWarning|BrokenPipeError|EncodingWarning|AttributeError|ExceptionGroup|RuntimeWarning|AssertionError|RecursionError|UnicodeWarning|ReferenceError|StopIteration|GeneratorExit|OverflowError|BaseException|SyntaxWarning|ImportWarning|FutureWarning|WindowsError|TimeoutError|staticmethod|UnicodeError|RuntimeError|BytesWarning|ImportError|classmethod|BufferError|LookupError|SyntaxError|MemoryError|UserWarning|SystemError|SystemExit|memoryview|ValueError|IndexError|frozendict|Exception|frozenset|TypeError|bytearray|enumerate|NameError|reversed|KeyError|property|EOFError|complex|OSError|Warning|IOError|filter|object|float|bytes|super|tuple|range|slice|list|type|dict|bool|map|zip|str|set|int)\\b"
                 },
                 {
                     "name": "entity.name.function",
-                    "match": "(?:\\$(?:[^\\S\\r\\n]*))?\\b(?:abs|aiter|all|anext|any|ascii|bin|breakpoint|callable|chr|copyright|credits|delattr|divmod|exit|format|getattr|hasattr|hash|hex|id|input|isinstance|issubclass|iter|len|max|min|next|oct|open|ord|pow|print|quit|repr|round|setattr|sorted|sum|license|help|pyimport|require|globals|locals|vars|dir|exec|eval|ce|nce|increment|decrement|unpack|comprehension|isobjectof)\\b"
+                    "match": "(?:\\$(?:[^\\S\\r\\n]*))?\\b(?:comprehension|isobjectof|isinstance|breakpoint|issubclass|copyright|increment|decrement|callable|pyimport|delattr|credits|hasattr|require|setattr|getattr|globals|license|locals|format|unpack|sorted|divmod|aiter|input|round|ascii|anext|print|eval|iter|next|open|help|vars|hash|exec|exit|repr|quit|abs|pow|nce|oct|max|hex|all|dir|bin|min|ord|chr|len|any|sum|id|ce)\\b"
                 },
                 {
                     "name": "entity.name.function",
-                    "match": "(?:\\$(?:[^\\S\\r\\n]*))?\\b[a-zA-Z_][a-zA-Z0-9_]*\\b(?=\\s*\\()"
+                    "match": "(?:\\$(?:[^\\S\\r\\n]*))?\\b[a-zA-Z_][a-zA-Z0-9_]*\\b(?=[^\\S\\r\\n]*\\()"
                 },
                 {
                     "name": "variable.other.constant",
@@ -223,7 +221,7 @@
             "patterns": [
                 {
                     "name": "keyword.codetag.notation",
-                    "match": "\\b(BUG|FIXME|HACK|NOTE|TODO|XXX)\\b"
+                    "match": "\\b(DEPRECATED|OPTIMIZE|QUESTION|WARNING|REVIEW|SAFETY|FIXME|HACK|TODO|NOTE|IDEA|BUG|XXX)\\b"
                 }
             ]
         },

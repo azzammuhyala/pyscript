@@ -1,8 +1,10 @@
-# PyScript - Syntax Highlighting
-_Extension for PyScript 1.16.0+_
+# PyScript - Syntax Highlight
 
-Install the extension [here](https://marketplace.visualstudio.com/items?itemName=azzammuhyala.pyslang).
+> _This extension is for PyScript 1.16.0+_
 
-This is a syntax highlighting for PyScript programming language! See more about PyScript
-[here](https://github.com/azzammuhyala/pyscript). For extension source code, you can see
+![Example](./examples/javaahh.webp)
+
+This is a syntax highlighting for PyScript programming language! See more about PyScript in GitHub
+[here](https://github.com/azzammuhyala/pyscript). Install the vscode extension in marketplace
+[here](https://marketplace.visualstudio.com/items?itemName=azzammuhyala.pyslang). For extension source code, you can see
 [here](https://github.com/azzammuhyala/pyscript/tree/main/highlight/vscode).

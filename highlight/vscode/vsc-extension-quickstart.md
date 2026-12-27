@@ -33,7 +33,7 @@
 vsce package
 ```
 
-## Test the extension (has been compiled)
+## Test the extension (has been compiled first)
 ```sh
 code --install-extension pyslang-$VERSION.vsix
 ```
