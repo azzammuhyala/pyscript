@@ -10,13 +10,13 @@ comment "# "
 color brightgreen "\<class\>\s+[[:alnum:]_]+"
 
 # Function definitions
-color yellow "\<(func|function)\>\s+[[:alnum:]_]+"
+color yellow "\<(function|func)\>\s+[[:alnum:]_]+"
 
 # Keywords
-color magenta "\<(as|assert|break|case|catch|continue|default|del|delete|do|elif|else|elseif|except|finally|for)\>"
-color magenta "\<(from|if|import|match|raise|repeat|return|switch|throw|try|until|while|with)\>"
-color blue "\<(__debug__|False|None|True|and|class|constructor|func|function|extends|false|global|in|instanceof|is)\>"
-color blue "\<(not|nil|none|null|of|or|true|typeof)\>"
+color magenta "\<(continue|default|finally|except|return|switch|assert|elseif|import|repeat|delete|raise|while|catch)\>"
+color magenta "\<(match|break|throw|until|with|case|else|elif|from|for|del|try|if|as|do)\>"
+color blue "\<(constructor|instanceof|__debug__|function|extends|typeof|global|class|False|false|none|True|None|true)\>"
+color blue "\<(func|null|not|and|nil|is|or|in|of)\>"
 
 # Single strings - source: python.nanorc
 color yellow "'([^'\]|\\.)*'|\"([^\"\]|\\.)*\"|'''|\"\"\""
@@ -34,7 +34,7 @@ color brightyellow "\\($|[\'\"abfnrtv]|[0-3]?[0-7]?[0-7]|x[[:xdigit:]]{2})"
 color brightyellow "\\(N\{[[:alpha:]]+\}|u[[:xdigit:]]{4}|U[[:xdigit:]]{8})"
 
 # Code tags
-color brightwhite,blue "\<(BUG|FIXME|HACK|NOTE|TODO|XXX)\>"
+color brightwhite,blue "\<(DEPRECATED|OPTIMIZE|QUESTION|WARNING|REVIEW|SAFETY|FIXME|HACK|TODO|NOTE|IDEA|BUG|XXX)\>"
 
 # Trailing whitespace - source: python.nanorc
 color ,green "[[:space:]]+$"
