@@ -1,9 +1,14 @@
 from .constants import KEYWORDS, CONSTANT_KEYWORDS
 from .mapping import BRACKETS_MAP
-from .nodes import PysSetNode, PysListNode, PysTupleNode
+from .nodes import *
 from .token import TOKENS
 
 is_sequence = frozenset([PysSetNode, PysListNode, PysTupleNode]).__contains__
+is_expression = frozenset([
+    PysConstantNode, PysDebugNode, PysIdentifierNode, PysDictionaryNode, PysSetNode, PysListNode, PysTupleNode,
+    PysAttributeNode, PysSubscriptNode, PysCallNode, PysChainOperatorNode, PysTernaryOperatorNode,
+    PysBinaryOperatorNode, PysUnaryOperatorNode, PysIncrementalNode, PysMatchNode
+]).__contains__
 is_keyword = frozenset(KEYWORDS).__contains__
 is_constant_keyword = frozenset(CONSTANT_KEYWORDS).__contains__
 is_equal = frozenset([TOKENS['EQUAL'], TOKENS['EQUAL_COLON']]).__contains__

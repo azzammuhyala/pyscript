@@ -76,12 +76,17 @@ class _DefaultMath:
                 - r_s**5 / 132
             )
 
+        @normalize_wrapper
+        def sign(x):
+            return (x / abs(x) if x != 0 else 0) if isinstance(x, complex) else ((x > 0) - (x < 0))
+
         self._attributes = {
             key: normalize_wrapper(value) if callable(value) else value
             for key, value in (vars(math) | vars(cmath)).items()
         } | {
             'gamma': gamma,
-            'digamma': digamma
+            'digamma': digamma,
+            'sign': sign
         }
 
     def __getattr__(self, name: str):
@@ -171,10 +176,10 @@ class dual:
         )
 
     def __floordiv__(self, other) -> 'dual':
-        return dual(self.real // other.real, 0) if isinstance(other, dual) else dual(self.real // other, 0)
+        return dual(self.real // other.real) if isinstance(other, dual) else dual(self.real // other)
 
     def __rfloordiv__(self, other) -> 'dual':
-        return other // self if isinstance(other, dual) else dual(other // self.real, 0)
+        return other // self if isinstance(other, dual) else dual(other // self.real)
 
     def __mod__(self, other) -> 'dual':
         return dual(
@@ -195,7 +200,7 @@ class dual:
         if isinstance(other, dual):
             c, d = other.as_tuple()
             if c == 0 and d == 0:
-                return dual(1, 0)
+                return dual(1)
             a, b = self.as_tuple()
             real = a**c
             return dual(
@@ -203,7 +208,7 @@ class dual:
                 (0 if b == 0 or c == 0 else (b * c * a**(c - 1))) +
                 (0 if d == 0 else d * real * M.log(a))
             )
-        return dual(1, 0) if other == 0 else dual(self.real**other, self.epsilon * other * self.real**(other - 1))
+        return dual(1) if other == 0 else dual(self.real**other, self.epsilon * other * self.real**(other - 1))
 
     def __rpow__(self, other) -> 'dual':
         if isinstance(other, dual):
@@ -272,35 +277,43 @@ class dual:
         return complex(self.real)
 
     def __floor__(self) -> 'dual':
-        return dual(M.floor(self.real), 0)
+        return dual(M.floor(self.real))
 
     def __ceil__(self) -> 'dual':
-        return dual(M.ceil(self.real), 0)
+        return dual(M.ceil(self.real))
 
     def __trunc__(self) -> 'dual':
-        return dual(M.trunc(self.real), 0)
+        return dual(M.trunc(self.real))
 
     def __round__(self, ndigits: SupportsIndex | None = None) -> 'dual':
-        return dual(round(self.real, ndigits), 0)
+        return dual(round(self.real, ndigits))
 
     def __abs__(self) -> 'dual':
-        # WARNING: comparison of real values
-        return dual(abs(self.real), self.epsilon if self.real >= 0 else -self.epsilon)
+        a, b = self.as_tuple()
+        if isinstance(a, complex):
+            m = abs(a)
+            return dual() if m == 0 else dual(m, (a.conjugate() * b).real / m)
+        return dual(abs(a), M.sign(a) * b)
 
     def __repr__(self) -> str:
         return f'{type(self).__name__}({self.real!r}, {self.epsilon!r})'
 
     # math functions
 
-    def norm(self):
-        return abs(self.real)
+    norm = __abs__
 
     def conjugate(self) -> 'dual':
         return dual(self.real, -self.epsilon)
 
     def sign(self) -> 'dual':
-        # WARNING: comparison of real values
-        return dual((self.real > 0) - (self.real < 0), 0)
+        a, b = self.as_tuple()
+        if isinstance(a, complex):
+            m = abs(a)
+            if m == 0:
+                return dual()
+            s = a / m
+            return dual(s, (b - s * (s.conjugate() * b).real) / m)
+        return dual(M.sign(a))
 
     def sqrt(self) -> 'dual':
         sqrt = M.sqrt(self.real)

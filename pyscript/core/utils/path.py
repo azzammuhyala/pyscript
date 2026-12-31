@@ -28,4 +28,6 @@ def extension(path: str) -> str:
 
 def normpath(*paths: str, absolute: bool = True) -> str:
     path = os.path.normpath(os.path.sep.join(map(fspath, paths)))
-    return abspath(path) if absolute else path
+    if absolute:
+        path = abspath(path)
+    return os.path.normcase(path)

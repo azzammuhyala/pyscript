@@ -32,6 +32,7 @@ NO_COLOR_PROMPT: int
 NOTEBOOK: int
 LEXER_HIGHLIGHT: int
 DICT_TO_JSDICT: int
+INTERACTIVE_MODE: int
 
 HLFMT_HTML: PysHighlightFormatter
 HLFMT_ANSI: PysHighlightFormatter

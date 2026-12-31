@@ -1,7 +1,7 @@
 # Tree-Walk Interpreter
 
 from .constants import DEBUG
-from .cache import undefined, PysUndefined
+from .cache import pys_sys, undefined, PysUndefined
 from .checks import is_sequence, is_equal, is_public_attribute
 from .context import PysContext, PysClassContext
 from .exceptions import PysTraceback
@@ -32,6 +32,34 @@ def _always_undefined(*args) -> PysUndefined:
 
 def visit_ConstantNode(node: PysConstantNode, context: PysContext) -> PysRunTimeResult:
     return PysRunTimeResult().success(node.value)
+
+def visit_PrintExpression(node: PysPrintExpression, context: PysContext) -> PysRunTimeResult:
+    result = PysRunTimeResult()
+
+    ntarget = node.target
+
+    target = result.register(get_visitor(ntarget.__class__)(ntarget, context))
+    if result.should_return():
+        return result
+
+    result._context = context
+    result._position = position = node.position
+    with result:
+        displayhook = getattr(pys_sys, 'displayhook', undefined)
+
+        if displayhook is undefined:
+            return result.failure(
+                PysTraceback(
+                    RuntimeError("lost sys.displayhook"),
+                    context,
+                    position
+                )
+            )
+
+        handle_call(displayhook, context, position)
+        displayhook(target)
+
+    return result
 
 def visit_DebugNode(node: PysDebugNode, context: PysContext) -> PysRunTimeResult:
     return PysRunTimeResult().success(True if context.flags & DEBUG else False)

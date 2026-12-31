@@ -10,7 +10,7 @@ from . import core
 
 from .core.constants import (
     DEFAULT, NO_COLOR, NO_WARNING, SILENT, DEBUG, RETURN_RESULT, DONT_SHOW_BANNER_ON_SHELL, CLASSIC_LINE_SHELL,
-    NO_COLOR_PROMPT, NOTEBOOK, LEXER_HIGHLIGHT, DICT_TO_JSDICT
+    NO_COLOR_PROMPT, NOTEBOOK, LEXER_HIGHLIGHT, DICT_TO_JSDICT, INTERACTIVE_MODE
 )
 from .core.cache import pys_sys, undefined
 from .core.highlight import (
@@ -34,6 +34,7 @@ __all__ = (
     'NOTEBOOK',
     'LEXER_HIGHLIGHT',
     'DICT_TO_JSDICT',
+    'INTERACTIVE_MODE',
     'HLFMT_HTML',
     'HLFMT_ANSI',
     'HLFMT_BBCODE',

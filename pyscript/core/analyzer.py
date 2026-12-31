@@ -54,6 +54,9 @@ class PysAnalyzer(Pys):
         if not self.error and func:
             func(node)
 
+    def visit_PrintExpression(self, node: PysPrintExpression) -> None:
+        self.visit(node.target)
+
     def visit_DictionaryNode(self, node: PysDictionaryNode) -> None:
         for key, value in node.pairs:
 

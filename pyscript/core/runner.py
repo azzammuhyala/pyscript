@@ -3,7 +3,7 @@ from .buffer import PysFileBuffer
 from .cache import pys_sys, undefined
 from .constants import (
     LIBRARIES_PATH, OTHER_PATH, SITE_PACKAGES_PATH, DEFAULT, NO_COLOR, NO_WARNING, SILENT, RETURN_RESULT,
-    DONT_SHOW_BANNER_ON_SHELL, CLASSIC_LINE_SHELL, NO_COLOR_PROMPT
+    DONT_SHOW_BANNER_ON_SHELL, CLASSIC_LINE_SHELL, NO_COLOR_PROMPT, INTERACTIVE_MODE
 )
 from .context import PysContext
 from .exceptions import PysTraceback, PysSignal
@@ -86,6 +86,9 @@ def pys_runner(
     if TYPECHECK_STACK > 0 and (context_parent is None) != (context_parent_entry_position is None):
         raise TypeError("context_parent and context_parent_entry_position both must be filled in")
 
+    if mode == 'single':
+        parser_flags |= INTERACTIVE_MODE
+
     context = PysContext(
         file=file,
         name='<program>',
@@ -160,10 +163,6 @@ def pys_runner(
         visitor_result = get_visitor(node.__class__)(node, context)
         if visitor_result.error:
             return result.failure(visitor_result.error)
-
-        if mode == 'single' and (displayhook := pys_sys.displayhook) is not None:
-            handle_call(displayhook, context, position)
-            displayhook(visitor_result.value)
 
         return result.success(visitor_result.value)
 

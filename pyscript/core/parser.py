@@ -1,6 +1,6 @@
 from .bases import Pys
-from .checks import is_sequence, is_left_bracket, is_right_bracket
-from .constants import DEFAULT, NO_COLOR, NO_WARNING, DICT_TO_JSDICT
+from .checks import is_sequence, is_expression, is_left_bracket, is_right_bracket
+from .constants import DEFAULT, NO_COLOR, NO_WARNING, DICT_TO_JSDICT, INTERACTIVE_MODE
 from .context import PysContext
 from .exceptions import PysTraceback
 from .mapping import GET_VALUE_FROM_CONSTANT_KEYWORDS, BRACKETS_MAP
@@ -51,6 +51,7 @@ class PysParser(Pys):
 
         self.token_index = 0
         self.bracket_level = 0
+        self.allow_print_expression = True
 
         self.update_current_token()
 
@@ -79,6 +80,9 @@ class PysParser(Pys):
     def warning(self, message: str) -> None:
         if not (self.flags & NO_WARNING):
             pys_print(message, file=sys.stderr)
+
+    def allows_print_expression(self) -> bool:
+        return self.allow_print_expression and self.parser_flags & INTERACTIVE_MODE
 
     def new_error(self, message: str, position: PysPosition | None = None) -> PysTraceback:
         return PysTraceback(
@@ -125,7 +129,8 @@ class PysParser(Pys):
 
         return result.success(PysStatementsNode(
             PysPosition(self.current_token.position.file, start, self.current_token.position.end),
-            statements
+            [(PysPrintExpression(element) if is_expression(element.__class__) else element) for element in statements]
+            if self.allows_print_expression() else statements
         ))
 
     def statement(self) -> PysParserResult:
@@ -1638,6 +1643,8 @@ class PysParser(Pys):
             self.advance()
             self.skip(result)
 
+        self.allow_print_expression = False
+
         declaration = result.try_register(self.assignment_statement(self.comparison))
         if result.error:
             return result
@@ -1685,6 +1692,8 @@ class PysParser(Pys):
 
         else:
             return result.failure(self.new_error("expected 'in', 'of', or ';'"))
+
+        self.allow_print_expression = True
 
         if bracket:
             self.close_bracket(result, left_bracket_token)
@@ -1947,7 +1956,10 @@ class PysParser(Pys):
         if self.current_token.type == TOKENS['COLON']:
             return result.failure(self.new_error("unlike python"))
 
+        self.allow_print_expression = False
         body = result.register(self.block_statements(), True)
+        self.allow_print_expression = True
+
         if result.error:
             return result.failure(self.new_error(
                 "expected statement, expression, '{', or ';'"
@@ -2071,7 +2083,10 @@ class PysParser(Pys):
             return result.failure(self.new_error("unlike python"))
 
         else:
+            self.allow_print_expression = False
             body = result.register(self.block_statements(), True)
+            self.allow_print_expression = True
+
             if result.error:
                 return result.failure(self.new_error(
                     "expected statement, expression, '{', or ';'"
@@ -2385,7 +2400,11 @@ class PysParser(Pys):
         if result.error:
             return result.failure(self.new_error("expected statement, expression, '{', or ';'"), fatal=False)
 
-        return result.success(body)
+        return result.success(
+            PysPrintExpression(body)
+            if self.allows_print_expression() and is_expression(body.__class__) else
+            body
+        )
 
     def chain_operator(
         self,
@@ -2554,20 +2573,16 @@ class PysParser(Pys):
         if self.current_token.type != BRACKETS_MAP[left_bracket_token.type]:
 
             if is_right_bracket(self.current_token.type):
-                result.failure(
-                    self.new_error(
-                        f"closing parenthesis {chr(self.current_token.type)!r} "
-                        f"does not match opening parenthesis {chr(left_bracket_token.type)!r}"
-                    )
-                )
+                result.failure(self.new_error(
+                    f"closing parenthesis {chr(self.current_token.type)!r} "
+                    f"does not match opening parenthesis {chr(left_bracket_token.type)!r}"
+                ))
 
             elif self.current_token.type == TOKENS['NULL']:
-                result.failure(
-                    self.new_error(
-                        f"{chr(left_bracket_token.type)!r} was never closed",
-                        left_bracket_token.position
-                    )
-                )
+                result.failure(self.new_error(
+                    f"{chr(left_bracket_token.type)!r} was never closed",
+                    left_bracket_token.position
+                ))
 
             else:
                 result.failure(self.new_error("invalid syntax"))

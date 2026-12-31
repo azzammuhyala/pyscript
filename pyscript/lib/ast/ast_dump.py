@@ -103,6 +103,14 @@ class DumpNode:
             ]
         )
 
+    def visit_PrintExpression(self, node: PysPrintExpression) -> str:
+        return self._node_representation(
+            node,
+            [
+                ('target', node.target)
+            ]
+        )
+
     def visit_DebugNode(self, node: PysDebugNode) -> str:
         return self._node_representation(node, [])
 

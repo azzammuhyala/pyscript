@@ -4,7 +4,11 @@ from typing import Generator
 
 def walk(node: PysNode) -> Generator[PysNode, None, None]:
 
-    if isinstance(node, PysDictionaryNode):
+    if isinstance(node, PysPrintExpression):
+        yield node
+        yield from walk(node.target)
+
+    elif isinstance(node, PysDictionaryNode):
         yield node
 
         for key, value in node.pairs:

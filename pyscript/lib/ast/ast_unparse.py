@@ -21,6 +21,9 @@ def unparse(ast_obj: PysNode) -> str:
 def visit_ConstantNode(node: PysConstantNode) -> str:
     return repr(node.value)
 
+def visit_PrintExpression(node: PysPrintExpression) -> str:
+    return f'sys.displayhook({unparse(node.target)})'
+
 def visit_DebugNode(node: PysDebugNode) -> Literal['__debug__']:
     return '__debug__'
 

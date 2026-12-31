@@ -38,6 +38,7 @@ NO_COLOR = _pyscript.constants.NO_COLOR
 NO_WARNING = _pyscript.constants.NO_WARNING
 LEXER_HIGHLIGHT = _pyscript.constants.LEXER_HIGHLIGHT
 DICT_TO_JSDICT = _pyscript.constants.DICT_TO_JSDICT
+INTERACTIVE_MODE = _pyscript.constants.INTERACTIVE_MODE
 
 # highlight formatter
 HLFMT_HTML = _pyscript.highlight.HLFMT_HTML
@@ -183,6 +184,7 @@ __all__ = (
     'NO_WARNING',
     'LEXER_HIGHLIGHT',
     'DICT_TO_JSDICT',
+    'INTERACTIVE_MODE',
     'HLFMT_HTML',
     'HLFMT_ANSI',
     'HLFMT_BBCODE',

@@ -7,7 +7,7 @@ from .results import PysRunTimeResult
 from .symtab import PysSymbolTable
 from .utils.debug import pys_print
 from .utils.decorators import immutable
-from .utils.generic import setimuattr, dinit, drepr, dor, dror, dior, dsetitem, ddelitem, ditems
+from .utils.generic import setimuattr, dinit, drepr, dor, dror, dior, dsetitem, ddelitem, dget, dpop, ditems
 from .utils.similarity import get_closest
 from .utils.string import join
 
@@ -44,17 +44,12 @@ class jsdict(PysObject, dict):
         return self
 
     def __setattr__(self, key: Any, value: Any) -> None:
-        if value is None:
-            if key in self:
-                ddelitem(self, key)
-        else:
-            dsetitem(self, key, value)
+        dpop(self, key, None) if value is None else dsetitem(self, key, value)
 
     def __delattr__(self, key: Any) -> None:
-        if key in self:
-            ddelitem(self, key)
+        dpop(self, key, None)
 
-    __getitem__ = __getattribute__ = dict.get
+    __getitem__ = __getattribute__ = dget
     __setitem__ = __setattr__
     __delitem__ = __delattr__
 

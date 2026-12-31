@@ -196,6 +196,7 @@ def require(context: PysContext, position: PysPosition, name: CanNormToStr) -> M
 
     for component in components:
         module = getattr(module, component)
+
     return module
 
 @PysBuiltinFunction

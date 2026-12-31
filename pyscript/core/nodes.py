@@ -53,6 +53,19 @@ class PysConstantNode(PysNode):
     def __repr__(self) -> str:
         return f'Constant(value={self.value!r})'
 
+class PysPrintExpression(PysNode):
+
+    __slots__ = ('target',)
+
+    @typecheck
+    def __new__(cls, target: PysNode) -> 'PysPrintExpression':
+        self = super().__new__(cls, target.position)
+        setimuattr(self, 'target', target)
+        return self
+
+    def __repr__(self) -> str:
+        return f'PrintExpression(target={self.target!r})'
+
 class PysDebugNode(PysNode):
 
     __slots__ = ()
@@ -405,16 +418,10 @@ class PysStatementsNode(PysNode):
 
     @typecheck
     def __new__(cls, position: PysPosition, elements: list[PysNode]) -> 'PysStatementsNode | PysNode':
-        # this is for the value displayed in the shell/REPL
-        if len(elements) == 1 and (first := elements[0]).__class__ in _constant_nodes:
-            return first
-
         new = []
 
         for node in elements:
-            if node.__class__ in _constant_nodes:
-                continue
-            elif node.__class__ is PysStatementsNode:
+            if node.__class__ is PysStatementsNode:
                 new.extend(node.elements)
             else:
                 new.append(node)
@@ -568,13 +575,13 @@ class PysMatchNode(PysNode):
                     break
 
             cases = new_cases
-            default = _optional_part(default, expression=True)
+            default = _optional_part(default)
 
             if not cases:
                 return default if default else PysConstantNode(position, None)
 
         else:
-            default = _optional_part(default, expression=True)
+            default = _optional_part(default)
 
         self = super().__new__(cls, position)
         setimuattr(self, 'target', target)
@@ -828,7 +835,7 @@ class PysReturnNode(PysNode):
     @typecheck
     def __new__(cls, position: PysPosition, value: PysNode | None) -> 'PysReturnNode':
         self = super().__new__(cls, position)
-        setimuattr(self, 'value', _optional_part(value, expression=True))
+        setimuattr(self, 'value', _optional_part(value))
         return self
 
     def __repr__(self) -> str:
@@ -906,7 +913,6 @@ class PysBreakNode(PysNode):
     def __repr__(self) -> Literal['Break()']:
         return 'Break()'
 
-_constant_nodes = frozenset([PysConstantNode, PysDebugNode])
 _interrupt_nodes = frozenset([PysReturnNode, PysThrowNode, PysContinueNode, PysBreakNode])
 
 def _get_literal_value(item: Any) -> Any | PysUndefined:
@@ -940,9 +946,9 @@ def _get_literal_value(item: Any) -> Any | PysUndefined:
 
     return undefined
 
-def _optional_part(part: PysNode | None, *, expression: bool = False) -> PysNode | None:
-    return None if (
-        (not expression and part.__class__ in _constant_nodes) or
-        _get_literal_value(part) is None or
-        (part.__class__ is PysStatementsNode and not part.elements)
-    ) else part
+def _optional_part(part: PysNode | None) -> PysNode | None:
+    return (
+        None
+        if _get_literal_value(part) is None or (part.__class__ is PysStatementsNode and not part.elements) else
+        part
+    )

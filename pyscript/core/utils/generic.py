@@ -25,6 +25,7 @@ dgetitem = dict.__getitem__
 dsetitem = dict.__setitem__
 ddelitem = dict.__delitem__
 dget = dict.get
+dpop = dict.pop
 dkeys = dict.keys
 ditems = dict.items
 
